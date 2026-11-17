@@ -54,6 +54,7 @@ def build() -> dict[str, EmailMessage]:
                    auth=GOOD_AUTH.replace("family.example", "family.co.uk"))
     two.set_content("Forwarding this as an attachment, like you showed me.")
     two.add_attachment(inner)
+    two.set_boundary("===============9190733528253647984==")  # fixed, so regenerating doesn't dirty git
 
     three = envelope("is this ok?", n=3)
     three.set_content("Hi, a friend sent me this: 'Are you free for lunch on Friday? Let me know.' Is it fine?")

@@ -8,3 +8,4 @@ __pycache__/
 .emailin_state.json*
 build/
 dist/
+.claude/
