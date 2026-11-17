@@ -245,3 +245,16 @@ Recurring shapes, with a sample each:
 Attribution: UCI SMS Spam Collection, Almeida, Hidalgo and Yamakami (CC BY
 4.0); Smishtank/NCSU, "On SMS Phishing Tactics and Infrastructure" (IEEE
 S&P 2024); junioralive Indian telecom SMS collection (MIT).
+
+## Results log
+
+Rules only, seed 13, same sampling caps.
+
+| Date | Version | Indian synthetic recall | Indian synthetic false alarm | Real Indian (12 scams) | UPI (synthetic) | Hinglish | Hindi | All real data |
+|---|---|---|---|---|---|---|---|---|
+| 2026-11-17 | v0.4 baseline | 64.3% | 1.1% | 58.3% | 9% | 51.9% | 55.6% | 18.2% recall, 0.0% false alarm |
+| 2026-11-17 | + India rules | 76.5% | 0.0% | 58.3% | 81.8% | 70.4% | 72.2% | 18.2% recall, 0.0% false alarm |
+
+The synthetic set was written by the same team as the rules, so treat it as a
+regression check, not a headline. "All real data" is dominated by Western
+smishing (Smishtank), which is out of scope for an India-first product.
