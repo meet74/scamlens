@@ -311,6 +311,7 @@ def test_country_cookie_remembered_and_validated():
     assert "Secure" not in cookie  # plain http in the test
     assert "0300 123 2040" in client.post("/check", data={"text": BANK}).text  # remembered
     assert 'value="GB" selected' in client.get("/").text
+    client.cookies.clear()
     client.cookies.set("fg_country", "<script>")
     page = client.post("/check", data={"text": BANK}).text
     assert "<script" not in page and "0300 123 2040" not in page

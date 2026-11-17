@@ -1,5 +1,17 @@
 # Family Guard
 
+A scam checker for families: paste a message, screenshot or link and get a plain-language verdict and next steps, on the web, by email, or in chat.
+
+[![CI](https://github.com/OWNER/family-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/family-guard/actions/workflows/ci.yml)
+
+**Quick start**
+
+1. Install: `pip install -e ".[web]"`
+2. Run the web app: `python -m scamguard.web`
+3. Open <http://localhost:8080>
+
+Where this is heading: [docs/ROADMAP.md](docs/ROADMAP.md).
+
 An open-source scam checker with three parts:
 
 - **Web app**: open a page on your phone or computer, paste a message or
@@ -432,6 +444,8 @@ shape, then uses the same decision and reply wording.)
 | 17 | `tests/`, `evals/` | How you prove it works |
 
 ## Run on Telegram
+
+Install the Telegram extra first: `pip install -e ".[telegram]"`.
 
 1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
 2. `export TELEGRAM_BOT_TOKEN=...`

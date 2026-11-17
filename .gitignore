@@ -6,3 +6,5 @@ __pycache__/
 *.egg-info/
 .inbox_guard_state.json*
 .emailin_state.json*
+build/
+dist/
