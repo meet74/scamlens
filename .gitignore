@@ -9,3 +9,7 @@ __pycache__/
 build/
 dist/
 .claude/
+
+# benchmark: fetched data and results are never committed
+evals/benchmark/_cache/
+evals/benchmark/results/

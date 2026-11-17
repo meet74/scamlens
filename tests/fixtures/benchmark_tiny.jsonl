@@ -1,0 +1,6 @@
+{"id":"t1","source":"fixture","text":"Dear customer, your SBI account will be blocked today. Update your KYC immediately: http://sbi-kyc-update.top/login","label":"scam","category":"kyc_bank","language":"en"}
+{"id":"t2","source":"fixture","text":"This is HDFC Bank security team. Please share the OTP sent to your phone to cancel a suspicious transaction.","label":"scam","category":"otp","language":"en"}
+{"id":"t3","source":"fixture","text":"Aapka bijli bill Rs 1,420 generate ho gaya hai. Last date 25 Nov. Official app se online pay karein.","label":"legit","category":"utility_bill","language":"hinglish"}
+{"id":"t4","source":"fixture","text":"123456 is your OTP for login. Valid for 10 minutes. Do not share this OTP with anyone, including bank staff.","label":"legit","category":"otp_notice","language":"en"}
+{"id":"t5","source":"fixture","text":"Bhai aaj raat dinner ke liye aa raha hai na? Mummy ne rajma banaya hai.","label":"legit","category":"personal_or_other","language":"hinglish"}
+{"id":"t6","source":"fixture","text":"Flat 50% off on all shoes this weekend only at our store, shop now and save big.","label":"spam","category":"promo_spam","language":"en"}
