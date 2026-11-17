@@ -82,9 +82,9 @@ _WHAT: dict[str, dict[str, str]] = {
         "gu": "સરકારી કચેરીઓ ક્યારેય ગિફ્ટ કાર્ડ, ક્રિપ્ટો કે ફોન પર ચુકવણી માંગતી નથી. ફોન કાપો અને સરકારી વેબસાઇટ પરના સત્તાવાર નંબર પર ફોન કરો.",
     },
     "digital_arrest": {
-        "en": "Hang up now. Police never arrest anyone or keep them \"under watch\" by video call, and never ask you to move money. Tell a family member right away and report it to the police (in India, call 1930).",
-        "hi": "अभी फोन काटें। पुलिस वीडियो कॉल पर न गिरफ्तार करती है, न \"निगरानी\" में रखती है, और न पैसे ट्रांसफर करवाती है। तुरंत परिवार को बताएं। भारत में 1930 पर कॉल करें।",
-        "gu": "હમણાં જ ફોન કાપો. પોલીસ વીડિયો કૉલ પર ધરપકડ કરતી નથી, \"નજર હેઠળ\" રાખતી નથી અને પૈસા ટ્રાન્સફર કરાવતી નથી. તરત પરિવારને જણાવો. ભારતમાં 1930 પર ફોન કરો.",
+        "en": "Hang up now. Police never arrest anyone or keep them \"under watch\" by video call, and never ask you to move money. Tell a family member right away and report it to the police (in India, call 1930 or file at cybercrime.gov.in).",
+        "hi": "अभी फोन काटें। पुलिस वीडियो कॉल पर न गिरफ्तार करती है, न \"निगरानी\" में रखती है, और न पैसे ट्रांसफर करवाती है। तुरंत परिवार को बताएं। भारत में 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।",
+        "gu": "હમણાં જ ફોન કાપો. પોલીસ વીડિયો કૉલ પર ધરપકડ કરતી નથી, \"નજર હેઠળ\" રાખતી નથી અને પૈસા ટ્રાન્સફર કરાવતી નથી. તરત પરિવારને જણાવો. ભારતમાં 1930 પર ફોન કરો અથવા cybercrime.gov.in પર ફરિયાદ કરો.",
     },
     "investment": {
         "en": "Don't send more money. Check the company is registered with {regulator}. Try withdrawing a small amount: if they invent a fee or tax first, it's a scam.",
@@ -95,6 +95,16 @@ _WHAT: dict[str, dict[str, str]] = {
         "en": "Real jobs never ask you to pay, deposit or \"top up\" to unlock your earnings. Stop replying and don't send any money.",
         "hi": "असली नौकरी में कमाई पाने के लिए पैसे जमा करने या \"टॉप-अप\" करने को कभी नहीं कहा जाता। जवाब देना बंद करें और पैसे न भेजें।",
         "gu": "સાચી નોકરીમાં કમાણી મેળવવા પૈસા જમા કરવાનું કે \"ટોપ-અપ\" કરવાનું ક્યારેય કહેવાતું નથી. જવાબ આપવાનું બંધ કરો અને પૈસા મોકલશો નહીં.",
+    },
+    "upi_fraud": {
+        "en": "A UPI PIN, a QR scan or \"approve\" only ever SENDS money. You never need them to receive it. Don't pay or return money to a stranger. If money really arrived by mistake, ask your bank to reverse it.",
+        "hi": "UPI पिन, QR स्कैन या \"अप्रूव\" से पैसे सिर्फ़ जाते हैं। पैसे पाने के लिए इनकी ज़रूरत नहीं होती। अनजान को पैसे न भेजें और न लौटाएं। सच में गलती से पैसे आए हों तो बैंक से वापसी करवाएं।",
+        "gu": "UPI પિન, QR સ્કેન કે \"અપ્રૂવ\" થી પૈસા ફક્ત જાય છે. પૈસા મેળવવા તેની જરૂર પડતી નથી. અજાણ્યાને પૈસા મોકલશો નહીં કે પાછા આપશો નહીં. ખરેખર ભૂલથી પૈસા આવ્યા હોય તો બેંક પાસે પાછા કરાવો.",
+    },
+    "extortion": {
+        "en": "Don't pay and don't reply. Paying only brings more demands. Take screenshots, block the sender, and tell someone you trust. This is a crime and you are not at fault. Report it at cybercrime.gov.in or call 1930.",
+        "hi": "पैसे न दें, जवाब न दें। पैसे देने से मांग बढ़ती ही है। स्क्रीनशॉट रखें, नंबर ब्लॉक करें और किसी भरोसेमंद को बताएं। यह अपराध है, गलती आपकी नहीं है। cybercrime.gov.in पर शिकायत करें या 1930 पर कॉल करें।",
+        "gu": "પૈસા આપશો નહીં, જવાબ આપશો નહીં. પૈસા આપવાથી માંગ વધે જ છે. સ્ક્રીનશૉટ રાખો, નંબર બ્લૉક કરો અને ભરોસાપાત્ર વ્યક્તિને જણાવો. આ ગુનો છે, તમારો વાંક નથી. cybercrime.gov.in પર ફરિયાદ કરો અથવા 1930 પર ફોન કરો.",
     },
     "romance_or_family": {
         "en": "Call the person on the number you already had saved, or ask a question only they would know. Don't send money until you've spoken to them.",
@@ -181,13 +191,13 @@ INDIA_LOCAL = {
     "hi": {
         "short": "शिकायत करें: 1930 पर कॉल करें या cybercrime.gov.in।",
         "report": ("1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।",
-                   "ठगी वाले कॉल और SMS की शिकायत संचार साथी (चक्षु) पर करें।"),
+                   "ठगी वाले कॉल, SMS और WhatsApp की शिकायत संचार साथी (चक्षु) पर करें: sancharsaathi.gov.in।"),
         "urgent": ("तुरंत 1930 पर कॉल करें, फिर cybercrime.gov.in पर शिकायत दर्ज करें।",),
     },
     "gu": {
         "short": "ફરિયાદ કરો: 1930 પર ફોન કરો અથવા cybercrime.gov.in.",
         "report": ("1930 પર ફોન કરો અથવા cybercrime.gov.in પર ફરિયાદ કરો.",
-                   "છેતરપિંડીના કૉલ અને SMSની ફરિયાદ સંચાર સાથી (ચક્ષુ) પર કરો."),
+                   "છેતરપિંડીના કૉલ, SMS અને WhatsAppની ફરિયાદ સંચાર સાથી (ચક્ષુ) પર કરો: sancharsaathi.gov.in."),
         "urgent": ("તરત 1930 પર ફોન કરો, પછી cybercrime.gov.in પર ફરિયાદ નોંધાવો.",),
     },
 }

@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from .extract import Link, extract_links, extract_phone_numbers
+from .india_rules import india_signals, is_awareness_notice
 from .models import Signal, Strength
 
 I = re.IGNORECASE
@@ -108,6 +109,9 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"digital(ly)?\s+arrest", I),
         re.compile(r"डिजिटल\s*(अरेस्ट|गिरफ्तार)|ડિજિટલ\s*(અરેસ્ટ|ધરપકડ)"),
         re.compile(r"(stay|remain)\s+on\s+(the\s+)?(video\s+)?call.{0,60}(police|cbi|officer|investigation)", I),
+        re.compile(r"video\s*call\s*(par|pe|me|mein)\s*(bane\s*)?(rahiye|rahna|rahein|rahen)\b.{0,80}(police|cbi|crime|officer|investigation|jaanch)", I),
+        re.compile(r"(वीडियो|विडियो)\s*कॉल\s*(पर|में)\s*(बने\s*)?(रहिए|रहना|रहें|रहो).{0,80}(पुलिस|सीबीआई|क्राइम|अधिकारी|जांच)"),
+        re.compile(r"(વીડિયો|વિડિયો)\s*કોલ\s*(પર)\s*(રહો|રહેવું).{0,80}(પોલીસ|સીબીઆઈ|ક્રાઈમ|અધિકારી|તપાસ)"),
     ]),
     ("secrecy", Strength.SOFT, [
         re.compile(r"(do not|don't|dont|never)\s+(tell|inform|discuss).{0,20}(anyone|family|bank|police|husband|wife|children)", I),
@@ -117,6 +121,7 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
     ]),
     ("threat_account", Strength.SOFT, [
         re.compile(r"\b(account|card|kyc|sim|number|service|electricity|power|bijli|pan|aadhaar|wallet|netbanking|upi|subscription|membership)\b.{0,50}\b(block(ed)?|suspend(ed)?|deactivat(ed|e)|disconnect(ed)?|closed?|frozen|freeze|expir(e|ed|es|ing)|restrict(ed)?|lock(ed)?|cut off|terminated?|band ho)", I),
+        re.compile(r"\b(account|card|kyc|sim|number|bijli|connection|pan|aadhaar|wallet|upi|service)\b.{0,60}\b(band|block|kat|kaat|suspend|expire|bund)\s+(ho\s+(ja\w+|gaya|chuka|sakta)|kar\s+di\w*|kar\s+diy\w+|hone\s+wala)|\b(kaat|kat)\s+(di\w+|jayega|jaayega|jaega)\b", I),
         re.compile(r"(खाता|खाते|केवाईसी|बिजली|सिम|कार्ड|पैन).{0,40}(बंद|ब्लॉक|निलंबित|काट|समाप्त)"),
         re.compile(r"(ખાતું|ખાતા|કેવાયસી|વીજળી|સિમ|કાર્ડ|પાન).{0,40}(બંધ|બ્લોક|કપાઈ|કાપી|સમાપ્ત)"),
     ]),
@@ -129,7 +134,8 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\b(lottery|lucky draw|jackpot|kbc)\b", I),
         re.compile(r"\b(you('ve| have)? (won|been selected)|winner|claim your (prize|reward|gift))\b", I),
         re.compile(r"congratulations.{0,60}(prize|won|selected|reward|cash)", I),
-        re.compile(r"लॉटरी|इनाम जीत|आपने जीता|લોટરી|ઇનામ જીત|તમે જીત્યા"),
+        re.compile(r"\b(jeet(a|e|i|ne)|jeete|jeet liye)\b.{0,40}(lakh|crore|rupaye|rs\.?|₹|inaam)|(lakh|crore|₹|rs\.?).{0,40}\b(jeet\w*|inaam)\b|\b(badhai ho|aap(ne|ko)).{0,40}\b(lottery|inaam|kbc)\b", I),
+        re.compile(r"लॉटरी|केबीसी|इनाम जीत|आपने जीता|आपने.{0,30}(लाख|करोड़).{0,20}जीत|લોટરી|ઇનામ જીત|તમે જીત્યા"),
     ]),
     ("investment_returns", Strength.SOFT, [
         re.compile(r"\b(guaranteed|assured|risk[- ]?free|fixed)\b.{0,30}\b(returns?|profits?|income)\b", I),
@@ -142,7 +148,11 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\b(work from home|part[- ]?time job|online job|remote job)\b.{0,100}(earn|income|salary|per day|daily|₹|rs\.?|\$|cad|inr)", I),
         re.compile(r"\b(earn|kamao|kamaye|kamaiye)\b.{0,40}(per day|daily|a day|rozana|ghar baithe|every day)", I),
         re.compile(r"\b(like|subscribe|rate|review)\b.{0,40}(youtube|videos?|hotels?|google maps|products?).{0,80}(earn|paid|pay|₹|rs\.?|\$)", I),
+        re.compile(r"\b(like|subscribe|rate|review|rating)\b.{0,40}\b(karo|karke|kar ke|karein|kare)\b.{0,60}\b(paise|paisa|kamao|kamai|kamaye|earn)\b", I),
+        re.compile(r"\b(daily|rozana|roz)\s*(rs\.?|₹)?\s?\d[\d,]*.{0,25}\b(kamao|kamai|kamaye|earn)\b|\bpart[- ]?time\b.{0,50}\b(kamao|kamai|income|earn)\b", I),
         re.compile(r"घर बैठे.{0,40}(कमाएं|कमाओ|कमाई)|ઘરે બેઠા.{0,40}(કમાઓ|કમાણી)"),
+        re.compile(r"(लाइक|रेटिंग|रिव्यू|सब्सक्राइब).{0,60}(कमाएं|कमाओ|कमाई|पैसे)|पार्ट\s?टाइम.{0,60}(कमा|₹|रुपये)|(रोज़|रोज|प्रतिदिन).{0,15}₹.{0,20}कमा"),
+        re.compile(r"(લાઈક|રેટિંગ|રિવ્યૂ|સબ્સ્ક્રાઇબ).{0,60}(કમાઓ|કમાણી|પૈસા)|પાર્ટ\s?ટાઇમ.{0,60}(કમાઓ|₹|રૂપિયા)"),
     ]),
     ("parcel_fee", Strength.SOFT, [
         re.compile(r"\b(parcel|package|shipment|courier|delivery|consignment)\b.{0,80}\b(held|on hold|customs|unpaid|fee|charges?|failed|could not be delivered|unable to deliver|undeliverable|redelivery|incomplete address|incorrect address|update.{0,20}address|seized|illegal)", I),
@@ -183,14 +193,21 @@ _ASK_EN = re.compile(
     rf"\b(share|send|tell|provide|give|enter|confirm|verify|submit|reply with|forward|update)\b\W+(?:[\w']+\W+){{0,5}}?{_SECRET_EN}\b", I
 )
 _ASK_HINGLISH = re.compile(
-    r"\b(otp|pin|cvv|password)\b\W+(?:\w+\W+){0,3}?(batao|bataye|bataiye|bata do|bhejo|bheje|bhejiye|bhej do|share karo|share kare|share karein|dijiye|de do)\b", I
+    r"\b(otp|pin|cvv|password)\b\W+(?:\w+\W+){0,3}?(batao|bataye|bataiye|bata do|bhejo|bheje|bhejiye|bhej do|share karo|share kare|share karein|dijiye|de do|daalein|daaliye|daalo|dalo|dalein|enter karo|enter karein|type karo)\b", I
 )
+_NEG_HINGLISH = re.compile(r"\b(mat|na|nahi|nahin|nhi|kabhi)\b", I)
 _ASK_HI = re.compile(r"(ओटीपी|पिन|पासवर्ड|सीवीवी).{0,30}(बताएं|बताइए|बताये|बताओ|भेजें|भेजिए|भेजो|साझा करें|शेयर करें|दर्ज करें)")
 _ASK_GU = re.compile(r"(ઓટીપી|પિન|પાસવર્ડ|સીવીવી).{0,30}(આપો|જણાવો|મોકલો|શેર કરો|દાખલ કરો|કહો)")
 _NEG_EN = re.compile(r"\b(never|do not|don't|dont|not|won't|will not|na|mat|nahi|kabhi)\b", I)
 _NEG_INDIC = re.compile(r"(नहीं|मत|किसी को|किसी के साथ|कभी न|ન |ના |નહીં|નહિ|કોઈને|કોઈની સાથે)")
 
 _SECRET_WORD = re.compile(r"\b(otp|pin|cvv|password|passcode|code)\b|ओटीपी|पिन|पासवर्ड|कोड|ઓટીપી|પિન|પાસવર્ડ|કોડ", I)
+
+# "Share OTP 4521 with the delivery agent only on receipt" (Delhivery, Amazon,
+# Zomato, Swiggy). Only honoured when the message has no link in it.
+_DELIVERY_OTP_OK = re.compile(
+    r"^\W*(\d{3,8}\W+)?(only\s+)?(with|to)\s+(the\s+|our\s+)?(delivery|courier|rider)\s+(agent|partner|executive|boy|person|associate)"
+    r"|^\W*(\d{3,8}\W+)?(delivery|courier)\s+(agent|partner|executive|boy)\s+ko\b", I)
 
 _TOLL_FREE_RE = re.compile(r"^(1?(800|833|844|855|866|877|888)\d{7}|1800\d{6,7})$")
 
@@ -205,6 +222,12 @@ def _sentence_around(text: str, start: int, end: int, delimiters: str) -> str:
 def _asks_for_secret(text: str) -> str | None:
     for pattern in (_ASK_EN, _ASK_HINGLISH):
         for match in pattern.finditer(text):
+            # "OTP kisi ko mat batao" is the bank's warning: the "don't" is inside the match.
+            if pattern is _ASK_HINGLISH and _NEG_HINGLISH.search(match.group(0)):
+                continue
+            # A delivery OTP shared with the rider at the door is the real thing.
+            if _DELIVERY_OTP_OK.search(text[match.end(): match.end() + 60]) and not extract_links(text):
+                continue
             # The words between the start of this clause and the request.
             so_far = text[: match.start()]
             clause_start = max(so_far.rfind(d) for d in ".!?\n,;") + 1
@@ -273,6 +296,8 @@ def run_rules(text: str) -> list[Signal]:
                 signals.append(Signal(code, strength, "rules", match.group(0)[:80]))
                 break
 
+    signals.extend(india_signals(text))
+
     # "Don't tell anyone your OTP" is a bank's warning, not a demand for secrecy.
     if _SECRET_WORD.search(text):
         signals = [s for s in signals if s.code != "secrecy" or not _SECRET_WORD.search(
@@ -291,6 +316,10 @@ def run_rules(text: str) -> list[Signal]:
         ordinary = [n for n in extract_phone_numbers(text) if not _TOLL_FREE_RE.match(n)]
         if ordinary:
             signals.append(Signal("call_unknown_number", Strength.SOFT, "rules"))
+
+    # "Digital arrest is a scam. Report at 1930" is an awareness notice, not a threat.
+    if is_awareness_notice(text):
+        signals = [s for s in signals if s.code not in ("digital_arrest", "threat_legal")]
 
     # One signal per code, strongest first.
     unique: dict[str, Signal] = {}
@@ -331,6 +360,15 @@ _SCAM_TYPE_BY_CODE = [
     ("lookalike_domain", "phishing"),
     ("link_text_mismatch", "phishing"),
     ("qr_login_lure", "phishing"),
+    ("parcel_drugs_scam", "digital_arrest"),
+    ("safe_account_transfer", "digital_arrest"),
+    ("extortion_threat", "extortion"),
+    ("upi_pin_to_receive", "upi_fraud"),
+    ("scan_qr_to_receive", "upi_fraud"),
+    ("wrong_transfer_return", "upi_fraud"),
+    ("fake_upi_id", "upi_fraud"),
+    ("pay_to_receive", "prize"),
+    ("task_deposit_scam", "job_or_task"),
     ("qr_receive_money_trick", "prize"),
     ("investment_returns", "investment"),
     ("crypto_payment", "investment"),
@@ -339,11 +377,13 @@ _SCAM_TYPE_BY_CODE = [
     ("parcel_fee", "delivery"),
     ("remote_access_app", "tech_support"),
     ("gift_card_payment", "government_impersonation"),
+    ("agency_impersonation", "digital_arrest"),
     ("threat_legal", "government_impersonation"),
     ("prize_lottery", "prize"),
     ("refund_link", "prize"),
     ("asks_for_secret", "bank_or_kyc"),
     ("threat_account", "bank_or_kyc"),
+    ("fake_customer_care", "bank_or_kyc"),
     ("brand_lookalike_link", "bank_or_kyc"),
 ]
 
