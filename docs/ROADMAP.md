@@ -45,9 +45,12 @@ Started now by Agent: india-detection (gap audit plus first rules, with tests).
 
 - Bot in the family group checks forwarded messages automatically.
 - Quiet mode: speaks only when there is a red flag.
-- Telegram first; WhatsApp once platform rules are verified.
-
-Feasibility researched now by Agent: platform-research.
+- Telegram group bot first (privacy mode off or admin). Verify that
+  forwards and photos arrive in a test group before building more.
+- WhatsApp: 1:1 forward-to-bot only. An in-group bot in an existing family
+  group is not possible on WhatsApp (needs an Official Business Account,
+  8-member cap, invite-link only). See docs/PLATFORM_RESEARCH.md.
+- Clear opt-in for every group member.
 
 **Gate:** 10 real families use it for 2 weeks and keep it on.
 
