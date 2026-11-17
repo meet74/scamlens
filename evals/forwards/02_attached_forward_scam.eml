@@ -6,15 +6,15 @@ Authentication-Results: mx.example.org; spf=pass
  smtp.mailfrom=mum@family.co.uk; dkim=pass header.d=family.co.uk; dmarc=pass
  header.from=family.co.uk
 MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="===============8455333114277663974=="
+Content-Type: multipart/mixed; boundary="===============9190733528253647984=="
 
---===============8455333114277663974==
+--===============9190733528253647984==
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 
 Forwarding this as an attachment, like you showed me.
 
---===============8455333114277663974==
+--===============9190733528253647984==
 Content-Type: message/rfc822
 Content-Transfer-Encoding: 8bit
 MIME-Version: 1.0
@@ -45,4 +45,4 @@ MIME-Version: 1.0
 
 --===============0267627760462935509==--
 
---===============8455333114277663974==--
+--===============9190733528253647984==--
