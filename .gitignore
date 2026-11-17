@@ -6,3 +6,7 @@ __pycache__/
 *.egg-info/
 .inbox_guard_state.json*
 .emailin_state.json*
+
+# benchmark: fetched data and results are never committed
+evals/benchmark/_cache/
+evals/benchmark/results/
