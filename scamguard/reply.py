@@ -176,6 +176,61 @@ _FLAGS: dict[str, dict[str, str]] = {
         "hi": "\"डिजिटल अरेस्ट\" जैसा कुछ नहीं होता। पुलिस वीडियो कॉल पर गिरफ्तार नहीं करती।",
         "gu": "\"ડિજિટલ અરેસ્ટ\" જેવું કંઈ હોતું નથી. પોલીસ વીડિયો કૉલ પર ધરપકડ કરતી નથી.",
     },
+    "upi_pin_to_receive": {
+        "en": "Asks for your UPI PIN or an approval to RECEIVE money. A PIN only sends money.",
+        "hi": "पैसे पाने के लिए UPI पिन या रिक्वेस्ट मंज़ूर करने को कहा गया है। पिन से पैसे सिर्फ़ जाते हैं।",
+        "gu": "પૈસા મેળવવા UPI પિન કે રિક્વેસ્ટ મંજૂર કરવા કહે છે. પિનથી પૈસા ફક્ત જાય છે.",
+    },
+    "scan_qr_to_receive": {
+        "en": "Says to scan a QR code to receive money. Scanning only sends money.",
+        "hi": "पैसे पाने के लिए QR स्कैन करने को कहा गया है। स्कैन से पैसे सिर्फ़ जाते हैं।",
+        "gu": "પૈસા મેળવવા QR સ્કેન કરવા કહે છે. સ્કેનથી પૈસા ફક્ત જાય છે.",
+    },
+    "pay_to_receive": {
+        "en": "Asks you to pay a fee first to get a refund, prize or loan.",
+        "hi": "रिफंड, इनाम या लोन पाने के लिए पहले फीस भरने को कहा गया है।",
+        "gu": "રિફંડ, ઇનામ કે લોન મેળવવા પહેલાં ફી ભરવા કહે છે.",
+    },
+    "safe_account_transfer": {
+        "en": "Asks you to move money to a \"safe\" or RBI account. No agency does this.",
+        "hi": "पैसे \"सुरक्षित\" या RBI खाते में डालने को कहा गया है। कोई एजेंसी ऐसा नहीं करती।",
+        "gu": "પૈસા \"સુરક્ષિત\" કે RBI ખાતામાં નાખવા કહે છે. કોઈ એજન્સી આવું કરતી નથી.",
+    },
+    "agency_impersonation": {
+        "en": "Caller says they are from CBI, ED, TRAI, customs or a cyber cell.",
+        "hi": "कॉल करने वाला खुद को CBI, ED, TRAI, कस्टम या साइबर सेल का बताता है।",
+        "gu": "ફોન કરનાર પોતાને CBI, ED, TRAI, કસ્ટમ કે સાયબર સેલનો ગણાવે છે.",
+    },
+    "parcel_drugs_scam": {
+        "en": "Says a parcel in your name has drugs. Real couriers never call about this.",
+        "hi": "कहा गया है कि आपके नाम के पार्सल में ड्रग्स हैं। असली कूरियर ऐसा फोन नहीं करते।",
+        "gu": "કહે છે કે તમારા નામના પાર્સલમાં ડ્રગ્સ છે. સાચી કુરિયર કંપની આવો ફોન કરતી નથી.",
+    },
+    "task_deposit_scam": {
+        "en": "Asks you to deposit money to unlock tasks or withdraw earnings.",
+        "hi": "टास्क अनलॉक करने या कमाई निकालने के लिए पैसे जमा करने को कहा गया है।",
+        "gu": "ટાસ્ક અનલૉક કરવા કે કમાણી ઉપાડવા પૈસા જમા કરવા કહે છે.",
+    },
+    "extortion_threat": {
+        "en": "Threatens to send your photos, video or contacts to others unless you pay.",
+        "hi": "पैसे न देने पर आपकी फोटो, वीडियो या कॉन्टैक्ट दूसरों को भेजने की धमकी है।",
+        "gu": "પૈસા ન આપો તો તમારા ફોટા, વીડિયો કે કૉન્ટેક્ટ બીજાને મોકલવાની ધમકી છે.",
+    },
+    "fake_customer_care": {
+        "en": "Gives an ordinary mobile number as \"customer care\".",
+        "hi": "\"कस्टमर केयर\" के नाम पर साधारण मोबाइल नंबर दिया गया है।",
+        "gu": "\"કસ્ટમર કેર\" તરીકે સાદો મોબાઇલ નંબર આપ્યો છે.",
+    },
+    "wrong_transfer_return": {
+        "en": "Says money came by mistake and asks you to send it back.",
+        "hi": "कहा गया है कि पैसे गलती से आए हैं और वापस भेजने को कहा गया है।",
+        "gu": "કહે છે કે પૈસા ભૂલથી આવ્યા છે અને પાછા મોકલવા કહે છે.",
+    },
+    "fake_upi_id": {
+        "en": "Asks you to pay a UPI ID named like a bank, refund desk or agency.",
+        "hi": "बैंक, रिफंड डेस्क या एजेंसी जैसे नाम वाली UPI ID में पैसे भेजने को कहा गया है।",
+        "gu": "બેંક, રિફંડ ડેસ્ક કે એજન્સી જેવા નામવાળી UPI ID માં પૈસા મોકલવા કહે છે.",
+    },
     "known_unsafe_link": {
         "en": "The link is on a list of suspected unsafe sites (Google Safe Browsing).",
         "hi": "लिंक संदिग्ध असुरक्षित साइटों की सूची में है (Google Safe Browsing)।",
