@@ -1,0 +1,21 @@
+From: Mum <mum@family.example>
+To: Family Guard <guard@example.org>
+Subject: Fwd: Your account is limited
+Message-ID: <demo-forward-1@family.example>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=mum@family.example; dkim=pass header.d=family.example;
+ dmarc=pass header.from=family.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Mum here. Is this real?? It says my account is limited.
+
+---------- Forwarded message ---------
+From: PayPal Service <help.desk@gmail.com>
+Date: Mon, 5 Jan 2026 at 10:00
+Subject: Your account is limited
+To: Mum <mum@family.example>
+
+Your account is limited. Verify now at paypal-review.top/login or it will be =
+closed today.

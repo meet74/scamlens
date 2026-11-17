@@ -1,0 +1,13 @@
+From: Mum <mum@family.example>
+To: Family Guard <guard@example.org>
+Subject: is this ok?
+Message-ID: <demo-forward-3@family.example>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=mum@family.example; dkim=pass header.d=family.example;
+ dmarc=pass header.from=family.example
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi, a friend sent me this: 'Are you free for lunch on Friday? Let me know.' I=
+s it fine?

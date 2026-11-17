@@ -1,0 +1,371 @@
+"""Layer 1: explainable rules.
+
+Rules are fast, free, and cannot be talked out of a verdict by a clever
+message. They miss new wording - that is what the AI layer is for.
+
+Each rule has a stable `code`. reply.py turns codes into plain words in the
+user's language, so no rule text is ever shown raw.
+
+This list is a starting point. Every rule should earn its place against the
+labelled messages in evals/ - add, tighten or remove rules based on results.
+"""
+
+from __future__ import annotations
+
+import re
+
+from .extract import Link, extract_links, extract_phone_numbers
+from .models import Signal, Strength
+
+I = re.IGNORECASE
+
+# --------------------------------------------------------------------------
+# Brand names scammers imitate -> the real registrable domains.
+# A link that uses the brand's name but is NOT one of these is a hard signal.
+# Brands of 4 letters or fewer must match a whole word-part of the domain.
+# --------------------------------------------------------------------------
+BRANDS: dict[str, set[str]] = {
+    # Canada
+    "canadapost": {"canadapost.ca", "canadapost-postescanada.ca"},
+    "interac": {"interac.ca"},
+    "rbc": {"rbc.com", "rbcroyalbank.com"},
+    "scotiabank": {"scotiabank.com"},
+    "cibc": {"cibc.com"},
+    "bmo": {"bmo.com"},
+    "desjardins": {"desjardins.com"},
+    "cra": {"canada.ca"},
+    "servicecanada": {"canada.ca"},
+    # India
+    "sbi": {"sbi.co.in", "onlinesbi.sbi", "bank.sbi", "sbicard.com", "sbi.bank.in"},
+    "hdfc": {"hdfcbank.com", "hdfc.com", "hdfc.bank.in"},
+    "icici": {"icicibank.com", "icici.bank.in"},
+    "axisbank": {"axisbank.com", "axis.bank.in"},
+    "paytm": {"paytm.com", "paytmbank.com"},
+    "phonepe": {"phonepe.com"},
+    "indiapost": {"indiapost.gov.in"},
+    "uidai": {"uidai.gov.in"},
+    "aadhaar": {"uidai.gov.in"},
+    "incometax": {"incometax.gov.in"},
+    "bluedart": {"bluedart.com"},
+    # UK, US, Australia, New Zealand, Singapore
+    "royalmail": {"royalmail.com"},
+    "evri": {"evri.com"},
+    "hmrc": {"gov.uk"},
+    "dvla": {"gov.uk"},
+    "barclays": {"barclays.co.uk", "barclays.com"},
+    "hsbc": {"hsbc.com", "hsbc.co.uk", "hsbc.co.in", "hsbc.com.au", "hsbc.ca"},
+    "natwest": {"natwest.com"},
+    "usps": {"usps.com"},
+    "irs": {"irs.gov"},
+    "wellsfargo": {"wellsfargo.com"},
+    "bankofamerica": {"bankofamerica.com"},
+    "auspost": {"auspost.com.au"},
+    "commbank": {"commbank.com.au"},
+    "nzpost": {"nzpost.co.nz"},
+    "singpost": {"singpost.com"},
+    "dbs": {"dbs.com", "dbs.com.sg"},
+    # Global
+    "coinbase": {"coinbase.com"},
+    "binance": {"binance.com"},
+    "instagram": {"instagram.com"},
+    "facebook": {"facebook.com", "fb.com"},
+    "amazon": {"amazon.com", "amazon.ca", "amazon.in", "amazon.co.uk", "amazonaws.com", "amazon.jobs"},
+    "paypal": {"paypal.com", "paypal.me"},
+    "netflix": {"netflix.com"},
+    "microsoft": {"microsoft.com"},
+    "whatsapp": {"whatsapp.com", "whatsapp.net"},
+    "fedex": {"fedex.com"},
+    "dhl": {"dhl.com", "dhl.de"},
+    "ups": {"ups.com"},
+}
+
+SHORTENERS = {
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy",
+    "shorturl.at", "ow.ly", "tiny.cc", "rebrand.ly", "t.ly", "s.id", "shorturl.asia",
+}
+RISKY_TLDS = {
+    "top", "xyz", "click", "icu", "cfd", "sbs", "buzz", "rest", "tk", "ml",
+    "ga", "cf", "gq", "vip", "loan", "work", "cc",
+}
+
+# --------------------------------------------------------------------------
+# Text rules: (code, strength, patterns). First matching pattern wins.
+# --------------------------------------------------------------------------
+_TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
+    ("gift_card_payment", Strength.HARD, [
+        re.compile(r"(buy|purchase|get|pay|send|kharid)\b.{0,50}(gift\s?cards?|google play cards?|itunes cards?|steam cards?|gift vouchers?)", I),
+        re.compile(r"(gift\s?cards?|google play cards?|itunes cards?).{0,50}(code|number|scratch|photo|picture|pin)", I),
+        re.compile(r"गिफ्ट कार्ड|ગિફ્ટ કાર્ડ"),
+    ]),
+    ("crypto_payment", Strength.HARD, [
+        re.compile(r"(pay|send|transfer|deposit|convert)\b.{0,50}\b(bitcoin|btc|usdt|crypto|ethereum|tether)\b", I),
+        re.compile(r"\b(bitcoin|crypto)\s?(atm|machine|wallet address)\b", I),
+    ]),
+    ("remote_access_app", Strength.HARD, [
+        re.compile(r"\b(anydesk|teamviewer|quick\s?support|rustdesk|ultraviewer|ammyy)\b", I),
+    ]),
+    ("digital_arrest", Strength.HARD, [
+        re.compile(r"digital(ly)?\s+arrest", I),
+        re.compile(r"डिजिटल\s*(अरेस्ट|गिरफ्तार)|ડિજિટલ\s*(અરેસ્ટ|ધરપકડ)"),
+        re.compile(r"(stay|remain)\s+on\s+(the\s+)?(video\s+)?call.{0,60}(police|cbi|officer|investigation)", I),
+    ]),
+    ("secrecy", Strength.SOFT, [
+        re.compile(r"(do not|don't|dont|never)\s+(tell|inform|discuss).{0,20}(anyone|family|bank|police|husband|wife|children)", I),
+        re.compile(r"keep (this|it)\s+(a\s+)?(secret|confidential|private)", I),
+        re.compile(r"kisi ko (mat|na) bata", I),
+        re.compile(r"किसी को (मत|न) बता|કોઈને (ન|ના) કહ"),
+    ]),
+    ("threat_account", Strength.SOFT, [
+        re.compile(r"\b(account|card|kyc|sim|number|service|electricity|power|bijli|pan|aadhaar|wallet|netbanking|upi|subscription|membership)\b.{0,50}\b(block(ed)?|suspend(ed)?|deactivat(ed|e)|disconnect(ed)?|closed?|frozen|freeze|expir(e|ed|es|ing)|restrict(ed)?|lock(ed)?|cut off|terminated?|band ho)", I),
+        re.compile(r"(खाता|खाते|केवाईसी|बिजली|सिम|कार्ड|पैन).{0,40}(बंद|ब्लॉक|निलंबित|काट|समाप्त)"),
+        re.compile(r"(ખાતું|ખાતા|કેવાયસી|વીજળી|સિમ|કાર્ડ|પાન).{0,40}(બંધ|બ્લોક|કપાઈ|કાપી|સમાપ્ત)"),
+    ]),
+    ("threat_legal", Strength.SOFT, [
+        re.compile(r"\b(arrest(ed)?|warrant|legal action|court case|lawsuit|police case|\bfir\b|jail|deport(ed|ation)?|money laundering|criminal charges?)\b", I),
+        re.compile(r"गिरफ्तार|वारंट|कानूनी कार्रवाई|मनी लॉन्ड्रिंग"),
+        re.compile(r"ધરપકડ|વોરંટ|કાનૂની કાર્યવાહી|મની લોન્ડરિંગ"),
+    ]),
+    ("prize_lottery", Strength.SOFT, [
+        re.compile(r"\b(lottery|lucky draw|jackpot|kbc)\b", I),
+        re.compile(r"\b(you('ve| have)? (won|been selected)|winner|claim your (prize|reward|gift))\b", I),
+        re.compile(r"congratulations.{0,60}(prize|won|selected|reward|cash)", I),
+        re.compile(r"लॉटरी|इनाम जीत|आपने जीता|લોટરી|ઇનામ જીત|તમે જીત્યા"),
+    ]),
+    ("investment_returns", Strength.SOFT, [
+        re.compile(r"\b(guaranteed|assured|risk[- ]?free|fixed)\b.{0,30}\b(returns?|profits?|income)\b", I),
+        re.compile(r"\bdouble your (money|investment)\b", I),
+        re.compile(r"\d+\s?%\s*(daily|per day|a day|weekly|per week|monthly returns?|profit)", I),
+        re.compile(r"\b(trading|investment|crypto|stock|ipo|forex)\b.{0,50}\b(whatsapp group|telegram group|vip group|tips|signals?)\b", I),
+        re.compile(r"गारंटीड|पक्का मुनाफा|पैसा डबल|ગેરંટી|પૈસા ડબલ|ખાતરીપૂર્વક નફો"),
+    ]),
+    ("job_task", Strength.SOFT, [
+        re.compile(r"\b(work from home|part[- ]?time job|online job|remote job)\b.{0,100}(earn|income|salary|per day|daily|₹|rs\.?|\$|cad|inr)", I),
+        re.compile(r"\b(earn|kamao|kamaye|kamaiye)\b.{0,40}(per day|daily|a day|rozana|ghar baithe|every day)", I),
+        re.compile(r"\b(like|subscribe|rate|review)\b.{0,40}(youtube|videos?|hotels?|google maps|products?).{0,80}(earn|paid|pay|₹|rs\.?|\$)", I),
+        re.compile(r"घर बैठे.{0,40}(कमाएं|कमाओ|कमाई)|ઘરે બેઠા.{0,40}(કમાઓ|કમાણી)"),
+    ]),
+    ("parcel_fee", Strength.SOFT, [
+        re.compile(r"\b(parcel|package|shipment|courier|delivery|consignment)\b.{0,80}\b(held|on hold|customs|unpaid|fee|charges?|failed|could not be delivered|unable to deliver|undeliverable|redelivery|incomplete address|incorrect address|update.{0,20}address|seized|illegal)", I),
+        re.compile(r"(पार्सल|कूरियर).{0,60}(रोक|शुल्क|कस्टम|पता अपडेट)|(પાર્સલ|કુરિયર).{0,60}(રોક|ફી|કસ્ટમ|સરનામું)"),
+    ]),
+    ("advance_fee", Strength.SOFT, [
+        re.compile(r"\b(pay|payment of|deposit|send)\b.{0,25}(₹|rs\.?|\$|inr|cad|usd)\s?[\d,]+.{0,80}\b(to (release|claim|receive|avoid|verify|activate|unlock|process)|processing fee|registration fee|clearance|security deposit|refundable)", I),
+        re.compile(r"\b(processing|registration|clearance|activation|verification)\s+(fee|charge)\b", I),
+    ]),
+    ("family_emergency", Strength.SOFT, [
+        re.compile(r"\b(hi|hey|hello)\s+(mom|mum|mummy|dad|papa|grandma|grandpa|nana|nani)\b.{0,160}(new number|lost my phone|broke my phone|phone (is )?broken|changed my number)", I | re.S),
+        re.compile(r"(new number|lost my phone|broke my phone|naya number).{0,220}(send|transfer|pay|money|e-?transfer|urgent|paise|bhej)", I | re.S),
+        re.compile(r"\b(bail|accident|hospital|stranded)\b.{0,100}(send money|need money|wire|transfer|e-?transfer|paise bhej)", I | re.S),
+    ]),
+    ("install_app", Strength.SOFT, [
+        re.compile(r"\.apk\b", I),
+        re.compile(r"\b(install|download)\b.{0,30}\b(app|apk|application)\b.{0,50}(link|below|here|from|attached)", I),
+    ]),
+    ("urgency", Strength.WEAK, [
+        re.compile(r"\b(immediately|urgent(ly)?|right now|today only|last warning|final (notice|warning|reminder)|act now|asap|tonight|turant|jaldi|abhi|aaj hi)\b", I),
+        re.compile(r"\bwithin\s+\d+\s*(hours?|hrs?|minutes?|mins?)\b", I),
+        re.compile(r"तुरंत|जल्दी|आज ही|अंतिम चेतावनी|आज रात"),
+        re.compile(r"તરત|તાત્કાલિક|આજે જ|છેલ્લી ચેતવણી|આજે રાત્રે"),
+    ]),
+]
+
+_REFUND_RE = re.compile(
+    r"\b(refund|rebate|tax return|e-?transfer|reimbursement|cashback|compensation|deposit)\b.{0,80}\b(claim|accept|pending|click|receive|collect|waiting)", I
+)
+
+# --------------------------------------------------------------------------
+# Requests for secrets (OTP, PIN...). Real banks send the opposite message:
+# "never share your OTP". So a request only counts when the same sentence
+# does not also carry a warning word.
+# --------------------------------------------------------------------------
+_SECRET_EN = r"(otp|one[- ]time (password|code|passcode)|pin|cvv|password|passcode|verification code|security code|card number|card details|aadhaar number|sin number|social insurance number|net ?banking (id|password))"
+_ASK_EN = re.compile(
+    rf"\b(share|send|tell|provide|give|enter|confirm|verify|submit|reply with|forward|update)\b\W+(?:[\w']+\W+){{0,5}}?{_SECRET_EN}\b", I
+)
+_ASK_HINGLISH = re.compile(
+    r"\b(otp|pin|cvv|password)\b\W+(?:\w+\W+){0,3}?(batao|bataye|bataiye|bata do|bhejo|bheje|bhejiye|bhej do|share karo|share kare|share karein|dijiye|de do)\b", I
+)
+_ASK_HI = re.compile(r"(ओटीपी|पिन|पासवर्ड|सीवीवी).{0,30}(बताएं|बताइए|बताये|बताओ|भेजें|भेजिए|भेजो|साझा करें|शेयर करें|दर्ज करें)")
+_ASK_GU = re.compile(r"(ઓટીપી|પિન|પાસવર્ડ|સીવીવી).{0,30}(આપો|જણાવો|મોકલો|શેર કરો|દાખલ કરો|કહો)")
+_NEG_EN = re.compile(r"\b(never|do not|don't|dont|not|won't|will not|na|mat|nahi|kabhi)\b", I)
+_NEG_INDIC = re.compile(r"(नहीं|मत|किसी को|किसी के साथ|कभी न|ન |ના |નહીં|નહિ|કોઈને|કોઈની સાથે)")
+
+_SECRET_WORD = re.compile(r"\b(otp|pin|cvv|password|passcode|code)\b|ओटीपी|पिन|पासवर्ड|कोड|ઓટીપી|પિન|પાસવર્ડ|કોડ", I)
+
+_TOLL_FREE_RE = re.compile(r"^(1?(800|833|844|855|866|877|888)\d{7}|1800\d{6,7})$")
+
+
+def _sentence_around(text: str, start: int, end: int, delimiters: str) -> str:
+    left = max((text.rfind(d, 0, start) for d in delimiters), default=-1)
+    rights = [i for i in (text.find(d, end) for d in delimiters) if i != -1]
+    right = min(rights) if rights else len(text)
+    return text[left + 1 : right]
+
+
+def _asks_for_secret(text: str) -> str | None:
+    for pattern in (_ASK_EN, _ASK_HINGLISH):
+        for match in pattern.finditer(text):
+            # The words between the start of this clause and the request.
+            so_far = text[: match.start()]
+            clause_start = max(so_far.rfind(d) for d in ".!?\n,;") + 1
+            lead_in = so_far[clause_start:][-60:]
+            if not _NEG_EN.search(lead_in):
+                return match.group(0)
+    for pattern in (_ASK_HI, _ASK_GU):
+        for match in pattern.finditer(text):
+            # "यह ओटीपी किसी को न बताएं" is a bank's warning: the "don't"
+            # sits between the secret and the verb, inside the match itself.
+            if not _NEG_INDIC.search(match.group(0)):
+                return match.group(0)
+    return None
+
+
+def _brand_in_domain(link: Link) -> str | None:
+    """Return the imitated brand if the link borrows a brand name it does not own."""
+    if link.is_ip:
+        return None
+    parts = [p for p in re.split(r"[^a-z0-9]+", link.host) if p]
+    squashed = re.sub(r"[^a-z0-9]", "", link.host)
+    for brand, official in BRANDS.items():
+        if link.domain in official:
+            return None  # a real domain of some brand: trust the whole host
+    for brand, official in BRANDS.items():
+        hit = brand in parts if len(brand) <= 4 else brand in squashed
+        if hit:
+            return brand
+    return None
+
+
+def link_signals(links: list[Link]) -> list[Signal]:
+    from .lookalike import lookalike_of  # imported here: lookalike.py reads BRANDS
+
+    signals: list[Signal] = []
+    for link in links:
+        brand = _brand_in_domain(link)
+        if brand:
+            signals.append(Signal("brand_lookalike_link", Strength.HARD, "rules", link.host))
+        imitated = None if link.is_ip else lookalike_of(link.domain)
+        if imitated:
+            signals.append(Signal("lookalike_domain", Strength.HARD, "rules", f"{link.domain}~{imitated}"))
+        if link.is_ip:
+            signals.append(Signal("ip_link", Strength.SOFT, "rules", link.host))
+        if link.is_punycode:
+            signals.append(Signal("disguised_link", Strength.SOFT, "rules", link.host))
+        if link.tld in RISKY_TLDS:
+            signals.append(Signal("risky_link_ending", Strength.SOFT, "rules", link.host))
+        if link.domain in SHORTENERS:
+            signals.append(Signal("shortened_link", Strength.WEAK, "rules", link.host))
+    return signals
+
+
+def run_rules(text: str) -> list[Signal]:
+    """Return every red flag the rules can find. Order: strongest first."""
+    signals: list[Signal] = []
+
+    asked = _asks_for_secret(text)
+    if asked:
+        signals.append(Signal("asks_for_secret", Strength.HARD, "rules", asked[:80]))
+
+    for code, strength, patterns in _TEXT_RULES:
+        for pattern in patterns:
+            match = pattern.search(text)
+            if match:
+                signals.append(Signal(code, strength, "rules", match.group(0)[:80]))
+                break
+
+    # "Don't tell anyone your OTP" is a bank's warning, not a demand for secrecy.
+    if _SECRET_WORD.search(text):
+        signals = [s for s in signals if s.code != "secrecy" or not _SECRET_WORD.search(
+            _sentence_around(text, text.find(s.evidence), text.find(s.evidence) + len(s.evidence), ".!?\n।"))]
+
+    links = extract_links(text)
+    signals.extend(link_signals(links))
+
+    if links and _REFUND_RE.search(text):
+        signals.append(Signal("refund_link", Strength.SOFT, "rules"))
+
+    # A threat plus "call this ordinary mobile number" is the classic
+    # electricity / KYC / fake-police pattern.
+    codes = {s.code for s in signals}
+    if codes & {"threat_account", "threat_legal"}:
+        ordinary = [n for n in extract_phone_numbers(text) if not _TOLL_FREE_RE.match(n)]
+        if ordinary:
+            signals.append(Signal("call_unknown_number", Strength.SOFT, "rules"))
+
+    # One signal per code, strongest first.
+    unique: dict[str, Signal] = {}
+    for signal in signals:
+        unique.setdefault(signal.code, signal)
+    order = {Strength.HARD: 0, Strength.SOFT: 1, Strength.WEAK: 2}
+    return sorted(unique.values(), key=lambda s: order[s.strength])
+
+
+# --------------------------------------------------------------------------
+# QR codes. Scanning a UPI QR code can only SEND money, never receive it.
+_RECEIVE_RE = re.compile(
+    r"(receive|get|claim|collect|credit|refund|cashback|prize|reward|won|winning|"
+    r"पैसे\s*(मिल|प्राप्त)|रिफंड|इनाम|પૈસા\s*મળ|રિફંડ|ઇનામ)",
+    I,
+)
+
+
+def qr_signals(payloads: list[str], text: str) -> list[Signal]:
+    signals: list[Signal] = []
+    for payload in payloads:
+        if payload.strip().lower().startswith("upi://pay"):
+            if _RECEIVE_RE.search(text):
+                signals.append(Signal("qr_receive_money_trick", Strength.HARD, "rules", payload[:80]))
+            else:
+                signals.append(Signal("upi_payment_qr", Strength.WEAK, "rules", payload[:80]))
+    return signals
+
+
+# --------------------------------------------------------------------------
+# Which kind of scam is this? Picks the follow-up advice. First match wins.
+_SCAM_TYPE_BY_CODE = [
+    ("digital_arrest", "digital_arrest"),
+    ("bank_details_change", "invoice_fraud"),
+    ("dangerous_attachment", "malware"),
+    ("sender_impersonates_brand", "phishing"),
+    ("sender_lookalike_domain", "phishing"),
+    ("lookalike_domain", "phishing"),
+    ("link_text_mismatch", "phishing"),
+    ("qr_login_lure", "phishing"),
+    ("qr_receive_money_trick", "prize"),
+    ("investment_returns", "investment"),
+    ("crypto_payment", "investment"),
+    ("job_task", "job_or_task"),
+    ("family_emergency", "romance_or_family"),
+    ("parcel_fee", "delivery"),
+    ("remote_access_app", "tech_support"),
+    ("gift_card_payment", "government_impersonation"),
+    ("threat_legal", "government_impersonation"),
+    ("prize_lottery", "prize"),
+    ("refund_link", "prize"),
+    ("asks_for_secret", "bank_or_kyc"),
+    ("threat_account", "bank_or_kyc"),
+    ("brand_lookalike_link", "bank_or_kyc"),
+]
+
+
+def scam_type_from_signals(signals: list[Signal]) -> str:
+    codes = {s.code for s in signals}
+    for code, scam_type in _SCAM_TYPE_BY_CODE:
+        if code in codes:
+            return scam_type
+    return "other" if signals else ""
+
+
+def brand_named_in(name: str) -> str | None:
+    """'PayPal Support' -> 'paypal'. Used for email display names."""
+    lowered = name.lower()
+    words = set(re.split(r"[^a-z0-9]+", lowered))
+    squashed = re.sub(r"[^a-z0-9]", "", lowered)
+    for brand in BRANDS:
+        if (brand in words) if len(brand) <= 4 else (brand in squashed):
+            return brand
+    return None
+
+
+def is_official_domain(brand: str, domain: str) -> bool:
+    return domain in BRANDS.get(brand, set())

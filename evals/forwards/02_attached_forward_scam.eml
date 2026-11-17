@@ -1,0 +1,48 @@
+From: Mum <mum@family.co.uk>
+To: Family Guard <guard@example.org>
+Subject: Fwd: PayPal
+Message-ID: <demo-forward-2@family.example>
+Authentication-Results: mx.example.org; spf=pass
+ smtp.mailfrom=mum@family.co.uk; dkim=pass header.d=family.co.uk; dmarc=pass
+ header.from=family.co.uk
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============8455333114277663974=="
+
+--===============8455333114277663974==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Forwarding this as an attachment, like you showed me.
+
+--===============8455333114277663974==
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: "PayPal Service" <paypal.service.team@gmail.com>
+To: you@example.com
+Subject: Your account has been limited
+Message-ID: <4177731674211242027@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0267627760462935509=="
+
+--===============0267627760462935509==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--===============0267627760462935509==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>We noticed unusual activity. Your account is limited until you verify.</p>=
+<p><a href=3D"https://paypal-account-review.top/login">www.paypal.com</a></p>
+
+--===============0267627760462935509==--
+
+--===============8455333114277663974==--

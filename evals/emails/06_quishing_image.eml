@@ -1,0 +1,38 @@
+From: "Payroll Team" <payroll@hr-benefits-portal.com>
+To: you@example.com
+Subject: 2026 salary adjustment: sign the document
+Message-ID: <2687252388245405455@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============3546978530305811450=="
+
+--===============3546978530305811450==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your salary adjustment letter is ready. Scan the QR code to sign in and revie=
+w the document.
+
+--===============3546978530305811450==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="scan-me.png"
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQAAAADAX2ykAAAC6UlEQVR4Xu2bS27jMAyGybGBLG2g
+B+hRlJsVOdLcID5KDlAgXhawwcFPSrbTRaxsBkzCbyG4rRe0KPFdFnqE4c8jbxNRvH+f2J/Yny1x
+HuI8xHmo5zXuC2daYu5n5uPIWFoiwpNy1E15je+t50W+Nwm4EulCw6cIUffDRNTon0oY9iLfW82r
+fK9eWP3q8SCUoOkTH0yrzIybHPe3Au/ngY80Mw2w1F/XGff3Fu/y7/H28g89ESVVbbdY5ZW3358n
+jc87ETlD9iST+V85aaRF8Mn4XdjnGryd/+xYB7PEDfzvh3D6206cLgdhgrmO+1uNT/1ui5Qd7iqW
+oSc10jff5k3+kGcHS36QH2nUrMiZGlOr2Wz1xJpCnWM/7+Ntf0y/IldNcyeSczflJNhS32vWdOi3
+Cm/6zfJo1Jyzokb0R6108BGWWm93xFc1eNPvUriYmZIqcfyYmLrvls0Tjz3J0H+X97zJH/LU+F+r
+SmrVygzyEmThyQy3Ev73Of2vet0zkuCNw4VPtvgKRHxVgzd7YnaX06XFwiTDsUG6NLdCpFWNZuK8
+AG/yhzz3KX61E+LhU4jTtWeB19WyhiSZGeouRY7Yz2fMjzTDVVusqW9eVpsd/rcWb+c/1zeWCkau
+dFjBWfNfPJQkKeKrPXzqd+0gaKRV0EhaC1tN1K/q8KbfIs94WMY0bvIjBF5lkiPiq3286Xexz8iP
+imo1U9r2f6P+XIs3/Zo8lvVmrwtGZltuGw+RH+3hU7/r/KQ1kaDp7IkxRInCdMan/PW8qfzr/OSp
+R1cBQ3Y6aZdD5x/Olaw33Z9qvO1P6f9a/Xnb9d1G0laEjvrzPt70+1sevab8hfwXofNak4759iq8
+6XdxrIUkcys2jtVNaBKiMWyT0ZEf7eNNv0WeZX5y6Bvc1UaYMd+eLoik15qHV/lreTf5S/5rIEnS
+SR10gi0JVsL/1uLt/KA59ADx/907eNNvyHOf2J/Yny1xHuI8/M/z8A9WqbxA2eRYJgAAAABJRU5E
+rkJggg==
+
+--===============3546978530305811450==--

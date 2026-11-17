@@ -1,0 +1,25 @@
+From: "Maple Bookshop" <news@maplebooks.ca>
+To: you@example.com
+Subject: Our autumn sale starts today
+Message-ID: <4440935209409978628@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0202052363373229348=="
+
+--===============0202052363373229348==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--===============0202052363373229348==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>Up to 30% off fiction this week.</p><p><a href=3D"https://click.mailer-sen=
+dgrid.net/ls/abc123">www.maplebooks.ca</a></p><p><a href=3D"https://click.mai=
+ler-sendgrid.net/ls/unsub">Unsubscribe</a></p>
+
+--===============0202052363373229348==--

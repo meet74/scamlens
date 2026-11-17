@@ -1,0 +1,24 @@
+From: "Microsoft account team" <no-reply@rnicrosoft.com>
+To: you@example.com
+Subject: Unusual sign-in activity
+Message-ID: <3437102428789417597@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============5715526907956162128=="
+
+--===============5715526907956162128==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--===============5715526907956162128==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>We detected an unusual sign-in to your Microsoft account.</p><p><a href=3D=
+"https://account.rnicrosoft.com/review">Review recent activity</a></p>
+
+--===============5715526907956162128==--

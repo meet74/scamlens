@@ -1,0 +1,51 @@
+# Family Guard in containers.
+#
+#   docker compose up -d web                     # the web app, on 127.0.0.1:8080
+#   docker compose --profile inbox up -d inbox   # Inbox Guard (watches YOUR mailbox)
+#   docker compose --profile emailin up -d emailin   # Email-in (its OWN dedicated mailbox)
+#
+# Put Caddy or nginx in front of the web service for TLS, then set
+# WEB_TRUSTED_PROXY_HOPS=1, WEB_ORIGIN=https://your.domain and WEB_HSTS=true in .env.
+# Copy .env.example to .env first. Never commit .env.
+
+x-hardening: &hardening
+  build: .
+  env_file: .env
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 1g
+
+services:
+  web:
+    <<: *hardening
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  inbox:
+    <<: *hardening
+    profiles: ["inbox"]
+    command: ["python", "-m", "scamguard.inbox", "watch"]
+    environment:
+      INBOX_STATE_FILE: /data/.inbox_guard_state.json
+    volumes: ["inbox-state:/data"]
+    restart: unless-stopped
+
+  emailin:
+    <<: *hardening
+    profiles: ["emailin"]
+    command: ["python", "-m", "scamguard.emailin", "run"]
+    environment:
+      EMAILIN_STATE_FILE: /data/.emailin_state.json
+    volumes: ["emailin-state:/data"]
+    restart: unless-stopped
+
+volumes:
+  inbox-state:
+  emailin-state:

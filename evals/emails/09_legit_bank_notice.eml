@@ -1,0 +1,25 @@
+From: "RBC Royal Bank" <alerts@rbc.com>
+To: you@example.com
+Subject: Your monthly statement is ready
+Message-ID: <5551571089808527625@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============6898027267187899382=="
+
+--===============6898027267187899382==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--===============6898027267187899382==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>Your statement is ready in online banking. We will never ask for your pass=
+word or OTP.</p><p><a href=3D"https://www.rbc.com/online-banking">Sign in to =
+online banking</a></p>
+
+--===============6898027267187899382==--

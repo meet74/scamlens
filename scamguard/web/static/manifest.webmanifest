@@ -1,0 +1,7 @@
+{"name":"Family Guard","short_name":"Family Guard","start_url":"/","scope":"/","display":"standalone",
+ "background_color":"#ffffff","theme_color":"#0b3d91",
+ "icons":[{"src":"/static/icon-192.png","sizes":"192x192","type":"image/png"},
+          {"src":"/static/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],
+ "share_target":{"action":"/share","method":"POST","enctype":"multipart/form-data",
+   "params":{"title":"title","text":"text","url":"url",
+     "files":[{"name":"file","accept":["image/png","image/jpeg","image/webp","image/gif","application/pdf"]}]}}}

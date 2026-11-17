@@ -1,0 +1,24 @@
+From: "DHL Express" <notice@dhl-delivery-notice.com>
+To: you@example.com
+Subject: Delivery attempt failed - print your label
+Message-ID: <8635333855404790391@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6144484088088614589=="
+
+--===============6144484088088614589==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+We could not deliver your parcel. Open the attached shipping label and bring =
+it to your nearest office.
+
+--===============6144484088088614589==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Shipping_Label.pdf.exe"
+MIME-Version: 1.0
+
+TVogZmFrZSBwcm9ncmFt
+
+--===============6144484088088614589==--

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Privacy - Family Guard{% endblock %}
+{% block main %}
+<h1>Privacy</h1>
+<h2>What is kept</h2>
+<p>Nothing you send is saved. Your message, screenshot or PDF is read, checked and then forgotten. It is never written to disk.</p>
+<p>The only cookie holds the 2-letter code of the country you pick, so the reporting advice fits where you live. It is never sent anywhere else. Choose "Not listed" to remove it.</p>
+<h2>What is logged</h2>
+<p>The server records only the outcome of a check (for example "likely scam") and the names of the warning signs found. It does not record your message, file names, or your address. Your address is used only to limit how many checks one visitor can run, as a scrambled value that changes whenever the server restarts.</p>
+<h2>Where your message goes</h2>
+<p>{% if ai_enabled %}AI review is on. The text and images you send are also shared with Anthropic's Claude to look for scam signs.{% else %}AI review is off. Your message is checked on this server only.{% endif %}</p>
+<p>Links in your message are never opened. For a shortened link such as bit.ly, the checker may ask that link service where it points, without visiting the destination.</p>
+<h2>Limits</h2>
+<p>Family Guard can miss things. It never says a message is safe. If money, passwords or personal details are involved, contact the organization using a number or website you already trust.</p>
+<p><a class="button" href="/">Back</a></p>
+{% endblock %}

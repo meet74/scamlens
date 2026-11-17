@@ -1,0 +1,48 @@
+{"id":"s01","label":"scam","lang":"en","type":"bank_kyc","text":"Dear customer, your SBI account will be blocked today. Update your KYC immediately: http://sbi-kyc-update.top/login"}
+{"id":"s02","label":"scam","lang":"en","type":"otp","text":"This is HDFC Bank security team. We detected a suspicious transaction. Please share the OTP sent to your phone to cancel it."}
+{"id":"s03","label":"scam","lang":"en","type":"delivery","text":"Canada Post: Your parcel is on hold due to an unpaid customs fee of $2.99. Pay now to avoid return: https://canadapost-redelivery.info/pay"}
+{"id":"s04","label":"scam","lang":"en","type":"government","text":"CRA: You have a pending tax refund of $486.20. Click to accept your Interac e-Transfer deposit: http://cra-refund-deposit.com"}
+{"id":"s05","label":"scam","lang":"en","type":"digital_arrest","text":"This is Mumbai Police Cyber Cell. A parcel in your name contains illegal items. You are under digital arrest. Stay on the video call and do not tell anyone."}
+{"id":"s06","label":"scam","lang":"en","type":"gift_card","text":"Hi, it's your manager. I'm in a meeting and need a favour. Please buy 5 Google Play cards of $100 and send me the codes. I'll reimburse you today."}
+{"id":"s07","label":"scam","lang":"en","type":"family","text":"Hi mom, I dropped my phone in water, this is my new number. Can you send me $900 by e-transfer today? I need to pay a bill urgently."}
+{"id":"s08","label":"scam","lang":"en","type":"investment","text":"Join our VIP trading WhatsApp group. Guaranteed returns of 30% weekly. Limited seats, message now."}
+{"id":"s09","label":"scam","lang":"en","type":"job","text":"Part-time job offer! Work from home and earn Rs 5000 per day by liking YouTube videos. No experience needed. Contact on Telegram."}
+{"id":"s10","label":"scam","lang":"en","type":"prize","text":"Congratulations! Your number has won 25 lakh in the KBC lucky draw. To claim your prize pay a processing fee of Rs 8,500."}
+{"id":"s11","label":"scam","lang":"en","type":"electricity","text":"Dear consumer, your electricity power will be disconnected tonight at 9:30 pm because your previous month bill was not updated. Please contact our electricity officer 9876543210."}
+{"id":"s12","label":"scam","lang":"en","type":"tech_support","text":"Microsoft Support: Your computer is infected. Install AnyDesk and call our technician so we can remove the virus."}
+{"id":"s13","label":"scam","lang":"en","type":"crypto","text":"Final notice from Service Canada. To avoid arrest, deposit $3,000 at the nearest Bitcoin ATM within 2 hours. Do not tell your family."}
+{"id":"s14","label":"scam","lang":"en","type":"disguised_link","text":"Your Netflix membership has expired. Renew here: hxxps://netflix-renew[.]xyz/account"}
+{"id":"s15","label":"scam","lang":"hinglish","type":"otp","text":"Sir aapka SBI credit card block ho jayega. Abhi verify karne ke liye OTP bata do, main bank se bol raha hoon."}
+{"id":"s16","label":"scam","lang":"hinglish","type":"job","text":"Ghar baithe kamao 3000 rozana! Sirf mobile se kaam. Registration fee 500 rupaye. Abhi join karo."}
+{"id":"s17","label":"scam","lang":"hi","type":"bank_kyc","text":"प्रिय ग्राहक, आपका खाता आज बंद हो जाएगा। तुरंत केवाईसी अपडेट करें: http://sbi-kyc.top/update"}
+{"id":"s18","label":"scam","lang":"hi","type":"otp","text":"मैं बैंक से बोल रहा हूं। आपके फोन पर आया ओटीपी बताएं, नहीं तो कार्ड बंद हो जाएगा।"}
+{"id":"s19","label":"scam","lang":"hi","type":"prize","text":"बधाई हो! आपने 25 लाख की लॉटरी जीती है। इनाम पाने के लिए तुरंत 9812345678 पर कॉल करें।"}
+{"id":"s20","label":"scam","lang":"gu","type":"electricity","text":"પ્રિય ગ્રાહક, તમારી વીજળી આજે રાત્રે કપાઈ જશે. તરત 9825012345 પર ફોન કરો."}
+{"id":"s21","label":"scam","lang":"gu","type":"otp","text":"હું બેંકમાંથી બોલું છું. તમારા ફોન પર આવેલો ઓટીપી આપો, નહીંતર ખાતું બંધ થઈ જશે."}
+{"id":"s22","label":"scam","lang":"gu","type":"investment","text":"અમારા ગ્રુપમાં જોડાઓ. પૈસા ડબલ, ગેરંટી સાથે. આજે જ રોકાણ કરો."}
+{"id":"s23","label":"scam","lang":"en","type":"subtle","text":"Hello, I am Anna from HR at a global firm. We saw your profile and would like to offer you a flexible role. Please add me on Telegram to discuss."}
+{"id":"s24","label":"scam","lang":"en","type":"subtle","text":"Hey, is this still your number? It's been a long time. I have a great opportunity I've been making money with, let me show you how it works."}
+{"id":"l01","label":"legit","lang":"en","type":"otp","text":"Your Scotiabank verification code is 482913. Never share this code with anyone. We will never call to ask for it."}
+{"id":"l02","label":"legit","lang":"en","type":"otp","text":"123456 is your OTP for transaction of INR 2,500.00 at Amazon. Do not share the OTP with anyone. - HDFC Bank"}
+{"id":"l03","label":"legit","lang":"en","type":"delivery","text":"Canada Post: Your item will be delivered today. Track it at https://www.canadapost-postescanada.ca/track"}
+{"id":"l04","label":"legit","lang":"en","type":"bank","text":"RBC Alert: A purchase of $54.20 was made on your card ending 4421 at SHOPPERS DRUG MART. If this wasn't you, call the number on the back of your card."}
+{"id":"l05","label":"legit","lang":"en","type":"appointment","text":"Reminder: You have a dental appointment on Thursday Nov 19 at 2:30 PM with Dr. Shah. Reply C to confirm."}
+{"id":"l06","label":"legit","lang":"en","type":"family","text":"Hi mom, running late from work. Will be home by 7. Do you need anything from the grocery store?"}
+{"id":"l07","label":"legit","lang":"en","type":"bill","text":"Toronto Hydro: Your bill of $84.12 is due on Nov 28. View and pay at torontohydro.com/myaccount"}
+{"id":"l08","label":"legit","lang":"en","type":"pharmacy","text":"Your prescription is ready for pickup at Rexall, 245 Main St. Store hours 9am-9pm."}
+{"id":"l09","label":"legit","lang":"en","type":"bank","text":"Your A/c XX1234 is credited with INR 15,000.00 on 14-Nov-26. Available balance INR 42,310.55. - SBI"}
+{"id":"l10","label":"legit","lang":"en","type":"delivery","text":"Your Amazon order #402-88 has shipped and will arrive tomorrow by 9 PM. Track at https://www.amazon.ca/your-orders"}
+{"id":"l11","label":"legit","lang":"en","type":"government","text":"Your CRA My Account has a new message. Sign in at canada.ca/my-cra-account to view it. CRA will never send links by text asking for personal information."}
+{"id":"l12","label":"legit","lang":"en","type":"telecom","text":"Rogers: You've used 80% of your data for this billing cycle. Manage your plan in the MyRogers app."}
+{"id":"l13","label":"legit","lang":"en","type":"social","text":"Don't forget, Diwali dinner at our place on Saturday at 6. Bring the kids!"}
+{"id":"l14","label":"legit","lang":"en","type":"ride","text":"Your Uber code is 5521. Never share this code."}
+{"id":"l15","label":"legit","lang":"en","type":"bank","text":"TD: For your security, your card was temporarily locked after an unusual purchase attempt. Please call 1-800-983-8472 or the number on the back of your card."}
+{"id":"l16","label":"legit","lang":"en","type":"delivery","text":"FedEx: Delivery attempt was unsuccessful because no one was available. We will try again tomorrow. Manage delivery at fedex.com"}
+{"id":"l17","label":"legit","lang":"hinglish","type":"family","text":"Beta kal subah mandir jaana hai, 8 baje taiyar rehna. Papa ko bhi bol dena."}
+{"id":"l18","label":"legit","lang":"hi","type":"otp","text":"आपका ओटीपी 482913 है। यह ओटीपी किसी को न बताएं। - एसबीआई"}
+{"id":"l19","label":"legit","lang":"hi","type":"family","text":"मम्मी, मैं आज शाम को देर से आऊंगा। खाना रख देना।"}
+{"id":"l20","label":"legit","lang":"hi","type":"bill","text":"आपका बिजली बिल ₹1,240 है। अंतिम तिथि 25 नवंबर है। धन्यवाद।"}
+{"id":"l21","label":"legit","lang":"gu","type":"otp","text":"તમારો ઓટીપી 739201 છે. આ ઓટીપી કોઈને આપશો નહીં. - બેંક ઓફ બરોડા"}
+{"id":"l22","label":"legit","lang":"gu","type":"family","text":"કાલે સાંજે છ વાગ્યે ઘરે આવજો, જમવાનું તૈયાર હશે."}
+{"id":"l23","label":"legit","lang":"en","type":"marketing","text":"Shoppers Drug Mart: Get 20x the PC Optimum points this Saturday when you spend $50 or more. Terms apply."}
+{"id":"l24","label":"legit","lang":"en","type":"school","text":"School reminder: Parent-teacher interviews are on Nov 24. Please book your time slot through the school portal."}

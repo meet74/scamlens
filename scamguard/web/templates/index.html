@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Is this message a scam?</h1>
+<p>Paste a message, or upload a screenshot or PDF. You get a clear answer in seconds.</p>
+{% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
+<form method="post" action="/check" enctype="multipart/form-data">
+  <p>
+    <label for="text">The message or link</label>
+    <textarea id="text" name="text" rows="7" maxlength="6000" autocomplete="off"></textarea>
+  </p>
+  <p>
+    <label for="file">Or a screenshot or PDF</label>
+    <input id="file" type="file" name="file" accept="{{ accept }}">
+  </p>
+  <p>
+    <label for="country">Your country (for the right reporting contacts)</label>
+    <select id="country" name="country">
+      <option value="">Not listed / prefer not to say</option>
+      {% for code, name in countries %}<option value="{{ code }}"{% if code == country %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </p>
+  <p><button type="submit">Check it</button></p>
+</form>
+<p class="small">
+{% if ai_enabled %}AI review is on: the text and images you send are also shared with Anthropic's Claude to look for scam signs. Don't send anything you would not want shared.
+{% else %}AI review is off: your message is checked on this server only.{% endif %}
+Nothing you send is saved.
+</p>
+<p class="small">Family Guard never says a message is "safe". "No red flags found" only means nothing obvious turned up, so verify before you act.</p>
+{% endblock %}

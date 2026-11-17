@@ -1,0 +1,17 @@
+From: "Accounts - Brightline Supplies" <accounts@brightline-supplies.com>
+To: you@example.com
+Subject: Updated remittance details for invoice INV-20931
+Message-ID: <1061299819048021468@demo.invalid>
+Authentication-Results: mx.example.com; spf=pass dkim=pass dmarc=pass
+Reply-To: brightline.accounts@outlook.com
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello,
+
+Please note our bank details have changed. Kindly send all future payments to=
+ our new account below and confirm once the transfer for INV-20931 is made.
+
+Thanks,
+Accounts

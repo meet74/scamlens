@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b3d91">
+<title>{% block title %}Family Guard{% endblock %}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="top"><a class="brand" href="/">Family Guard</a></header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer>
+<p><a href="/privacy">Privacy</a> &middot; Family Guard can miss things. When money is involved, always check with the organization yourself.</p>
+</footer>
+</body>
+</html>

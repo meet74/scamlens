@@ -1,0 +1,24 @@
+From: "RBC Royal Bank" <alerts@rbc.com>
+To: you@example.com
+Subject: Your online banking has been locked
+Message-ID: <4380257058577466900@demo.invalid>
+Authentication-Results: mx.example.com; spf=fail dkim=fail dmarc=fail
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============6555840474834885336=="
+
+--===============6555840474834885336==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+This email is best viewed in HTML.
+
+--===============6555840474834885336==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<p>Your account has been locked due to suspicious sign-in attempts.</p><p><a =
+href=3D"https://rbc-secure-verify.com/unlock">Unlock my account</a></p>
+
+--===============6555840474834885336==--

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ headline }} - Family Guard{% endblock %}
+{% block main %}
+<h1 class="verdict {{ verdict }}" lang="{{ lang }}">{{ headline }}</h1>
+<p class="pre" lang="{{ lang }}">{{ body }}</p>
+{% for title, text in sections %}
+<details{% if verdict == "likely_scam" and loop.index == 2 %} open{% endif %}>
+  <summary>{{ title }}</summary>
+  <p class="pre" lang="{{ lang }}">{{ text }}</p>
+</details>
+{% endfor %}
+<p><a class="button" href="/">Check another</a></p>
+{% endblock %}
