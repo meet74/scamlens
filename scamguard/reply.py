@@ -286,6 +286,16 @@ _FLAGS: dict[str, dict[str, str]] = {
         "hi": "नए नंबर से परिवार का सदस्य बनकर पैसे मांगे गए हैं।",
         "gu": "નવા નંબર પરથી પરિવારના સભ્ય બનીને પૈસા માંગે છે.",
     },
+    "family_impersonation": {
+        "en": "Says it is family on a new number and asks for money or urgent help.",
+        "hi": "परिवार का सदस्य बनकर नए नंबर से पैसे या तुरंत मदद मांगी गई है।",
+        "gu": "પરિવારના સભ્ય બનીને નવા નંબરથી પૈસા કે તાત્કાલિક મદદ માંગે છે.",
+    },
+    "ai_generated_image": {
+        "en": "The picture may be AI-generated.",
+        "hi": "यह तस्वीर AI से बनी हो सकती है।",
+        "gu": "આ તસવીર AI દ્વારા બનાવેલી હોઈ શકે છે.",
+    },
     "install_app": {
         "en": "Asks you to install an app from a link.",
         "hi": "लिंक से ऐप इंस्टॉल करने को कहा गया है।",
@@ -434,6 +444,58 @@ _REVEAL = {
     },
 }
 
+# Said whenever the AI suspects a picture or video frame is synthetic, at any
+# strength. It never says the opposite: no picture is ever called real.
+_AI_IMAGE_NOTE = {
+    "en": "🖼️ This picture may be AI-generated. Photos and videos of people can be faked. If it shows someone you know asking for help or money, call them on a number you already have.",
+    "hi": "🖼️ यह तस्वीर AI से बनी हो सकती है। लोगों की फोटो और वीडियो नकली बनाए जा सकते हैं। अगर इसमें कोई जानकार मदद या पैसे मांग रहा है, तो उसके पुराने, आपके पास पहले से मौजूद नंबर पर कॉल करें।",
+    "gu": "🖼️ આ તસવીર AI દ્વારા બનાવેલી હોઈ શકે છે. લોકોના ફોટા અને વીડિયો નકલી બનાવી શકાય છે. જો તેમાં કોઈ જાણીતું મદદ કે પૈસા માંગતું હોય, તો તમારી પાસે પહેલેથી હોય તે નંબર પર ફોન કરો.",
+}
+
+_MEDIA_NOTES = {
+    "video too long": {
+        "en": "The video is longer than 3 minutes, so I could not check it. Send a shorter clip, or type what it says.",
+        "hi": "वीडियो 3 मिनट से लंबा है, इसलिए मैं उसे जांच नहीं सका। छोटा क्लिप भेजें, या जो कहा गया है वह लिखकर भेजें।",
+        "gu": "વીડિયો 3 મિનિટથી લાંબો છે, તેથી હું તપાસી શક્યો નથી. ટૂંકી ક્લિપ મોકલો, અથવા જે કહ્યું છે તે લખીને મોકલો.",
+    },
+    "video too large": {
+        "en": "The video file is bigger than 16 MB, so I could not check it. Send a shorter clip, or type what it says.",
+        "hi": "वीडियो फ़ाइल 16 MB से बड़ी है, इसलिए मैं उसे जांच नहीं सका। छोटा क्लिप भेजें, या जो कहा गया है वह लिखकर भेजें।",
+        "gu": "વીડિયો ફાઇલ 16 MB થી મોટી છે, તેથી હું તપાસી શક્યો નથી. ટૂંકી ક્લિપ મોકલો, અથવા જે કહ્યું છે તે લખીને મોકલો.",
+    },
+    "couldn't read video": {
+        "en": "I could not read this video, so it was not fully checked.",
+        "hi": "मैं यह वीडियो पढ़ नहीं सका, इसलिए इसकी पूरी जांच नहीं हुई।",
+        "gu": "હું આ વીડિયો વાંચી શક્યો નથી, તેથી તેની પૂરી તપાસ થઈ નથી.",
+    },
+    "audio too large": {
+        "en": "The audio file is bigger than 16 MB, so I could not check it.",
+        "hi": "ऑडियो फ़ाइल 16 MB से बड़ी है, इसलिए मैं उसे जांच नहीं सका।",
+        "gu": "ઓડિયો ફાઇલ 16 MB થી મોટી છે, તેથી હું તપાસી શક્યો નથી.",
+    },
+    "couldn't transcribe": {
+        "en": "I could not turn the voice into text, so what was said was not checked. If it asks for money or help, call the person on a number you already have.",
+        "hi": "मैं आवाज़ को लिखित रूप में नहीं बदल सका, इसलिए जो कहा गया उसकी जांच नहीं हुई। अगर वह पैसे या मदद मांग रहा है, तो उस व्यक्ति के पुराने, आपके पास पहले से मौजूद नंबर पर कॉल करें।",
+        "gu": "હું અવાજને લખાણમાં ફેરવી શક્યો નથી, તેથી જે કહ્યું તેની તપાસ થઈ નથી. જો તે પૈસા કે મદદ માંગે છે, તો તે વ્યક્તિને તમારી પાસે પહેલેથી હોય તે નંબર પર ફોન કરો.",
+    },
+}
+_MEDIA_NOTE_GENERIC = {
+    "en": "Part of this media could not be checked.",
+    "hi": "इस मीडिया का एक हिस्सा जांचा नहीं जा सका।",
+    "gu": "આ મીડિયાનો એક ભાગ તપાસી શકાયો નથી.",
+}
+
+
+def media_note_text(note: str, language: str = "en") -> str:
+    """Plain words for CheckResult.media_note (several notes are joined with '; ')."""
+    lang = language if language in ("en", "hi", "gu") else "en"
+    lines = [
+        _MEDIA_NOTES.get(n.strip(), _MEDIA_NOTE_GENERIC)[lang]
+        for n in dict.fromkeys(note.split(";")) if n.strip()
+    ]
+    return "\n".join(lines)
+
+
 _CHECKED_LABEL = {"en": "Checked", "hi": "जांचा गया", "gu": "તપાસ્યું"}
 _CHECKED_NAMES = {
     "wording": {"en": "wording", "hi": "शब्द", "gu": "શબ્દો"},
@@ -447,6 +509,9 @@ _CHECKED_NAMES = {
     "short links": {"en": "short links", "hi": "छोटे लिंक", "gu": "ટૂંકી લિંક"},
     "link reputation": {"en": "link reputation", "hi": "लिंक की साख", "gu": "લિંકની વિશ્વસનીયતા"},
     "AI review": {"en": "AI review", "hi": "AI समीक्षा", "gu": "AI સમીક્ષા"},
+    "video": {"en": "video", "hi": "वीडियो", "gu": "વીડિયો"},
+    "voice": {"en": "voice", "hi": "आवाज़", "gu": "અવાજ"},
+    "AI-image check": {"en": "AI-image check", "hi": "AI-तस्वीर जांच", "gu": "AI-તસવીર તપાસ"},
 }
 
 
@@ -493,12 +558,19 @@ def compose_reply(result: CheckResult, country_code: str = "") -> str:
         lines.append("")
         lines.extend(reveal)
 
+    if any(sig.code == "ai_generated_image" for sig in result.signals):
+        lines.append("")
+        lines.append(_AI_IMAGE_NOTE[lang])
+
     lines.append("")
     lines.append(_ACTION[result.verdict][lang])
     if result.verdict is Verdict.LIKELY_SCAM:
         from .followup import country_lines
 
         lines.append(country_lines(country_code, lang, "short"))
+    if result.media_note:
+        lines.append("")
+        lines.append(media_note_text(result.media_note, lang))
     if not result.fully_checked:
         lines.append("")
         lines.append(_PARTIAL[lang])

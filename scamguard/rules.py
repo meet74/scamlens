@@ -373,6 +373,7 @@ _SCAM_TYPE_BY_CODE = [
     ("investment_returns", "investment"),
     ("crypto_payment", "investment"),
     ("job_task", "job_or_task"),
+    ("family_impersonation", "romance_or_family"),
     ("family_emergency", "romance_or_family"),
     ("parcel_fee", "delivery"),
     ("remote_access_app", "tech_support"),

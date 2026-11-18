@@ -1,8 +1,8 @@
 FROM python:3.12-slim
 
-# OpenCV (QR codes) needs one system library.
+# OpenCV (QR codes) needs libglib; ffmpeg reads video frames and voice notes.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libglib2.0-0 \
+    && apt-get install -y --no-install-recommends libglib2.0-0 ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
