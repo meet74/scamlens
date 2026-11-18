@@ -46,6 +46,22 @@ services:
     volumes: ["emailin-state:/data"]
     restart: unless-stopped
 
+  # The public JSON API (docs/API.md) for the browser extension and add-ons, on 127.0.0.1:8090.
+  # Set FG_API_KEYS and FG_CORS_ORIGINS in .env; put Caddy or nginx in front for TLS
+  # and set FG_TRUSTED_PROXY_HOPS=1 so rate limits count real client addresses.
+  api:
+    <<: *hardening
+    command: ["python", "-m", "scamguard.api"]
+    environment:
+      FG_API_HOST: 0.0.0.0
+    ports: ["127.0.0.1:8090:8090"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/v1/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
   inbox-state:
   emailin-state:
