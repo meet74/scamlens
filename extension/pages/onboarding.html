@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Family Guard</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <main>
+    <h1>Welcome to Family Guard</h1>
+    <p>Family Guard looks at the email you have open in Gmail or Outlook and tells you if it has signs of a scam. It never says a message is "safe". The best it can say is "No red flags found".</p>
+
+    <h2>Exactly what is sent</h2>
+    <p>When a check runs, the extension sends this to the Family Guard server you chose, and nothing else:</p>
+    <ul class="plain">
+      <li>The sender's name and address of the <strong>open</strong> email</li>
+      <li>The subject</li>
+      <li>The visible text of the email (the first 6,000 characters)</li>
+      <li>The links in it: the words shown and the real address they go to</li>
+      <li>Your country setting, and an API key if you set one</li>
+    </ul>
+    <p>Your other emails, your inbox list, contacts, passwords and browsing history are never read or sent. For the "Check this page" button, only the address of that page is sent, and only when you press it.</p>
+
+    <h2>Where it goes</h2>
+    <p>Only to the server address in Options (by default <code>http://127.0.0.1:8090</code>, a server on your own computer). The Family Guard server checks the content and does not store it.</p>
+
+    <h2>Your choice</h2>
+    <p>Until you tick the box below, nothing is sent on its own. Each email will show a "Check this email" button, and a check happens only when you press it. You can change this any time in Options.</p>
+
+    <label class="check"><input type="checkbox" id="consent">
+      <span>I understand what is sent and where. Check each email automatically when I open it.</span></label>
+
+    <button id="done" type="button">Save and finish</button>
+    <button id="skip" type="button" class="secondary">Keep automatic checks off</button>
+    <p id="status" class="status" role="status"></p>
+    <p class="note">Family Guard is open source. It will miss some scams. If you lost money, call your bank right away and report it to your country's cybercrime service (India: 1930, cybercrime.gov.in).</p>
+  </main>
+  <script type="module" src="onboarding.js"></script>
+</body>
+</html>
