@@ -32,6 +32,7 @@ from .checks import check_email
 from .mailbox import ImapMailbox
 from .parse import parse_email
 from .watcher import InboxGuard
+from ..envfile import load as load_env
 
 
 def _components():
@@ -97,6 +98,7 @@ async def _once(guard: InboxGuard):
 
 
 def main(argv: list[str] | None = None) -> None:
+    load_env()  # fill unset settings from .env when run outside Docker
     parser = argparse.ArgumentParser(prog="python -m scamguard.inbox", description="Inbox Guard")
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check", help="check saved .eml files")

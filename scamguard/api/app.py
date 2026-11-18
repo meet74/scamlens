@@ -30,6 +30,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from .. import __version__
 from ..countries import parse_country
+from ..reply import media_note_text
 from ..models import IncomingMessage
 from ..pipeline import MAX_TEXT_CHARS, RateLimiter, ScamGuardService
 from ..web.security import SecurityHeaders, client_key
@@ -288,7 +289,10 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
         msg, pdf = message(p, who)
         result = await service.check(msg, pdf=pdf, allow_ai=settings.ai_enabled)
         if not result.readable:
-            return {"status": "error", "message": "We couldn't read that file. Try a clearer copy, or paste the text."}
+            note = getattr(result, "media_note", "") or ""
+            text = (media_note_text(note, "en").replace("\n", " ") if note
+                    else "We couldn't read that file. Try a clearer copy, or paste the text.")
+            return {"status": "error", "message": text}
         return build_response(result, p.country)
 
     async def run_job(job_id: str, p: _Parsed, who: str) -> None:

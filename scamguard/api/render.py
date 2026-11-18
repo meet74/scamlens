@@ -12,7 +12,8 @@ import re
 from ..followup import country_lines
 from ..models import CheckResult, Strength, Verdict
 from ..reply import (
-    _ACTION, _FLAGS, _HEADLINE, _PARTIAL, AI_FLAG_CONFIDENCE, MAX_FLAGS, _reveal_lines,
+    ACTIONS as _ACTION, FLAG_TEXT as _FLAGS, HEADLINES as _HEADLINE, PARTIAL_NOTES as _PARTIAL,
+    AI_FLAG_CONFIDENCE, MAX_FLAGS, display_codes, media_note_text, reveal_lines as _reveal_lines,
 )
 
 _LEADING_SYMBOLS = re.compile(r"^[^\w]+")  # drop emoji and variation selectors before the words
@@ -32,7 +33,7 @@ def build_response(result: CheckResult, country: str = "") -> dict:
         codes = [s.code for s in sorted(result.signals, key=lambda s: order[s.strength])]
         if result.ai and result.ai.is_scam and result.ai.confidence >= AI_FLAG_CONFIDENCE:
             codes.append("ai_flag")
-        reasons = [_FLAGS[c][lang] for c in dict.fromkeys(codes) if c in _FLAGS][:MAX_FLAGS]
+        reasons = [_FLAGS[c][lang] for c in display_codes(codes) if c in _FLAGS][:MAX_FLAGS]
         reasons += [_plain(line) for line in _reveal_lines(result, lang)]
 
     advice = _ACTION[verdict][lang]
@@ -40,7 +41,7 @@ def build_response(result: CheckResult, country: str = "") -> dict:
         advice += " " + _PARTIAL[lang]
     media_note = getattr(result, "media_note", "") or ""
     if media_note:
-        advice += " " + str(media_note)
+        advice += " " + media_note_text(str(media_note), lang).replace("\n", " ")
 
     checked = list(result.checked)
     if getattr(result, "transcript_used", False) and "transcript" not in checked:

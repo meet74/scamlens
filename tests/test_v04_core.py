@@ -8,7 +8,7 @@ import scamguard
 
 def test_version_is_consistent():
     data = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text())
-    assert scamguard.__version__ == "0.4.0"
+    assert scamguard.__version__ == "0.6.0"
     assert data["project"]["version"] == scamguard.__version__
 
 

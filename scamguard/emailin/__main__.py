@@ -31,6 +31,7 @@ from ..reputation import NoReputation, OnlineReputation
 from ..unmask import LinkUnmasker, NoUnmasker
 from .policy import EmailInSettings
 from .responder import EmailInResponder
+from ..envfile import load as load_env
 
 
 def _list(value: str) -> frozenset[str]:
@@ -125,6 +126,7 @@ async def _check_files(paths: list[str], address: str, authserv_id: str, is_open
 
 
 def main(argv: list[str] | None = None) -> None:
+    load_env()  # fill unset settings from .env when run outside Docker
     parser = argparse.ArgumentParser(prog="python -m scamguard.emailin", description="Email-in")
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check", help="offline: show what would happen for saved .eml files")

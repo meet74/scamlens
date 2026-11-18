@@ -254,6 +254,7 @@ Rules only, seed 13, same sampling caps.
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-17 | v0.4 baseline | 64.3% | 1.1% | 58.3% | 9% | 51.9% | 55.6% | 18.2% recall, 0.0% false alarm |
 | 2026-11-17 | + India rules | 76.5% | 0.0% | 58.3% | 81.8% | 70.4% | 72.2% | 18.2% recall, 0.0% false alarm |
+| 2026-11-17 | v0.6 (+ family impersonation) | 77.6% | 0.0% | 58.3% | 81.8% | — | 82.4% | unchanged |
 
 The synthetic set was written by the same team as the rules, so treat it as a
 regression check, not a headline. "All real data" is dominated by Western

@@ -11,9 +11,11 @@ import os
 import uvicorn
 
 from .app import create_app_from_env
+from ..envfile import load as load_env
 
 
 def main() -> None:
+    load_env()  # fill unset settings from .env when run outside Docker
     host, port = os.getenv("FG_API_HOST", "127.0.0.1"), int(os.getenv("FG_API_PORT", "8090") or 8090)
     app = create_app_from_env()
     print(f"Family Guard API: http://{host}:{port}/v1/health")

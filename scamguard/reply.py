@@ -496,6 +496,19 @@ def media_note_text(note: str, language: str = "en") -> str:
     return "\n".join(lines)
 
 
+# When two signals say the same thing, show only the clearer one. This only
+# changes the wording shown; the verdict still counts every signal.
+_SAME_AS = {
+    "family_emergency": "family_impersonation",
+    "scan_qr_to_receive": "qr_receive_money_trick",
+}
+
+
+def display_codes(codes: list[str]) -> list[str]:
+    present = set(codes)
+    return [c for c in dict.fromkeys(codes) if _SAME_AS.get(c) not in present]
+
+
 _CHECKED_LABEL = {"en": "Checked", "hi": "जांचा गया", "gu": "તપાસ્યું"}
 _CHECKED_NAMES = {
     "wording": {"en": "wording", "hi": "शब्द", "gu": "શબ્દો"},
@@ -547,7 +560,7 @@ def compose_reply(result: CheckResult, country_code: str = "") -> str:
         codes = [s.code for s in sorted(result.signals, key=lambda s: order[s.strength])]
         if result.ai and result.ai.is_scam and result.ai.confidence >= AI_FLAG_CONFIDENCE:
             codes.append("ai_flag")
-        flags = [_FLAGS[c][lang] for c in dict.fromkeys(codes) if c in _FLAGS][:MAX_FLAGS]
+        flags = [_FLAGS[c][lang] for c in display_codes(codes) if c in _FLAGS][:MAX_FLAGS]
         if flags:
             lines.append("")
             lines.append(_WHY[lang])
@@ -579,3 +592,11 @@ def compose_reply(result: CheckResult, country_code: str = "") -> str:
         lines.append("")
         lines.append(f"🔍 {_CHECKED_LABEL[lang]}: {names}")
     return "\n".join(lines)
+
+
+# Public names for other modules (the API renders the same text pieces).
+HEADLINES = _HEADLINE
+ACTIONS = _ACTION
+PARTIAL_NOTES = _PARTIAL
+FLAG_TEXT = _FLAGS
+reveal_lines = _reveal_lines

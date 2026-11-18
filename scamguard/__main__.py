@@ -14,9 +14,11 @@ from pathlib import Path
 
 from .config import build_service
 from .models import IncomingMessage
+from .envfile import load as load_env
 
 
 def main() -> None:
+    load_env()  # fill unset settings from .env when run outside Docker
     args = sys.argv[1:]
     image = None
     if args[:1] == ["--image"] and len(args) >= 2:

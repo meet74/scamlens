@@ -421,3 +421,9 @@ def test_logs_never_contain_content(caplog):
     assert logged
     for needle in (secret, "private.example", "token=abc123", "sbi-kyc-update"):
         assert needle not in logged
+
+
+def test_redundant_reasons_are_shown_once():
+    from scamguard.reply import display_codes
+    assert display_codes(["family_emergency", "family_impersonation", "urgency"]) == ["family_impersonation", "urgency"]
+    assert display_codes(["family_emergency", "urgency"]) == ["family_emergency", "urgency"]

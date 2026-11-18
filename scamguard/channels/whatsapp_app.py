@@ -39,6 +39,7 @@ from ..models import IncomingMessage, Reply
 from ..pipeline import ScamGuardService
 from . import whatsapp_media as wm
 from .whatsapp_media import MediaError, MediaTooLarge, SenderRateLimit, mask_number
+from ..envfile import load as load_env
 
 log = logging.getLogger(__name__)
 
@@ -378,6 +379,7 @@ def create_app(
 
 
 def create_app_from_env() -> FastAPI:
+    load_env()  # fill unset settings from .env when run outside Docker
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO lines contain request URLs
     logging.getLogger("httpcore").setLevel(logging.WARNING)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- WhatsApp: photos, videos, voice notes and PDFs, with a "Checking..." message for slow media, size limits and per-sender limits.
+- Media engine: video frames (QR codes, on-screen text), voice transcription with open-source Whisper (optional), and an AI-generated-image hint from Claude vision that can only raise risk.
+- New rule: family impersonation ("new number, send money"), English, Hinglish, Hindi and Gujarati.
+- India rules: 11 new scam patterns (UPI collect, safe-account, parcel-drugs, task deposit, extortion and more) and three false alarms fixed.
+- JSON API (`python -m scamguard.api`), see docs/API.md.
+- Browser extension for Gmail and Outlook on the web (extension/), see docs/EXTENSION.md.
+- Benchmark harness over public datasets (evals/benchmark/), see docs/BENCHMARK.md.
+- `.env` is now read automatically when running outside Docker.
+- docs/GUIDE.md: a plain-language tour of the code.
+
 ## 0.4.0
 
 No breaking changes. Existing Telegram, WhatsApp and Inbox Guard setups keep

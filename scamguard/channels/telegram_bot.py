@@ -30,6 +30,7 @@ from ..config import build_service
 from ..models import IncomingMessage, Reply
 from ..pipeline import ScamGuardService
 from ..reply import detect_language, service_text
+from ..envfile import load as load_env
 
 log = logging.getLogger(__name__)
 
@@ -134,6 +135,7 @@ def build_application(service: ScamGuardService, token: str) -> Application:
 
 
 def main() -> None:
+    load_env()  # fill unset settings from .env when run outside Docker
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO lines include the bot token
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
