@@ -46,6 +46,13 @@ class IncomingMessage:
     image: bytes | None = None  # a photo or screenshot, if one was sent
     media_id: str = ""  # WhatsApp sends an id; the adapter downloads the bytes
     button: str = ""  # a follow-up button the person tapped, e.g. "fu:paid"
+    # v0.6 media contract (see docs/API.md). Channels fill these; the pipeline
+    # reads them. Bytes are checked and then dropped, never stored.
+    video: bytes | None = None  # mp4 / 3gp, up to 16 MB
+    audio: bytes | None = None  # a voice note or audio file, up to 16 MB
+    audio_mime: str = ""  # e.g. "audio/ogg; codecs=opus"
+    document: bytes | None = None  # a PDF, up to 10 MB
+    media_kind: str = ""  # "image", "video", "audio", "document" or ""
 
 
 @dataclass(frozen=True)
