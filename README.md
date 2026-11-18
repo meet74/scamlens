@@ -465,6 +465,25 @@ tunnel such as ngrok or cloudflared.
 3. In the Meta dashboard, set the webhook URL to `https://<your-address>/webhook`,
    enter your verify token, and subscribe to the `messages` field.
 
+**What you can send**
+
+| Type | Limit | Notes |
+|---|---|---|
+| Text, forwarded messages | 4,096 characters | Captions on media are checked too |
+| Photos, screenshots | 5 MB | QR codes are always read |
+| Videos (MP4, 3GP) | 16 MB | You get a short "Checking your video..." message first |
+| Voice notes, audio | 16 MB | Same "Checking..." message |
+| PDF | 10 MB | Other documents get a polite "I can check text, photos, screenshots, videos, voice notes and PDFs" reply |
+
+Stickers and reactions are ignored. Files over the limit are refused before
+download when WhatsApp reports the size, and again by real byte count.
+Media is downloaded right away (Meta's links expire in 5 minutes), checked
+and dropped. Each sender gets 10 checks per 10 minutes, then one "please wait"
+message. `FG_WA_MEDIA_CONCURRENCY` (default 2) caps how many media files are
+processed at once. Logs hold only the last 4 digits of a number, never content
+or links. What the checks do with video, audio and PDF is decided by the
+pipeline, not this channel.
+
 **Policy and cost, read before going public**
 
 - Meta's terms ban services whose *primary* function is AI in most countries,
