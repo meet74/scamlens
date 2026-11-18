@@ -102,12 +102,13 @@ def test_w5_forwarded_flags_are_read():
 
 def test_w6_media_without_text_gets_a_friendly_reply(client, sender):
     post(client, payload({"from": "14165550199", "id": "wamid.2", "type": "audio", "audio": {"id": "m1"}}))
-    assert "can't check this kind of file" in sender.sent[0][1]
+    # The fake has no media to give, so the download fails: a friendly note, no crash.
+    assert "couldn't download" in sender.sent[-1][1]
 
 
 def test_image_caption_is_checked(client, sender):
     post(client, payload({"from": "14165550199", "id": "wamid.3", "type": "image", "image": {"id": "m2", "caption": SCAM}}))
-    assert sender.sent[0][1].startswith("🚨")
+    assert sender.sent[-1][1].startswith("🚨")  # the caption is still checked if the photo can't be fetched
 
 
 def test_w8_send_failure_does_not_crash():
