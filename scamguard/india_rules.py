@@ -230,6 +230,86 @@ def _vpa_looks_official(local: str) -> bool:
     return any(p in _VPA_WORDS for p in parts) or any(w in squashed for w in _VPA_LONG)
 
 
+# --------------------------------------------------------------------------
+# 12. "Mum, this is my new number" plus a money ask. The most common family
+#     scam, and with cloned voices it now arrives as a voice note or video.
+#     SOFT needs all three: a new-number/phone-broke line, a family word and a
+#     money or urgent-help ask. Without the ask it is only WEAK, because
+#     "hi mum new number save this" is also what real children send.
+# --------------------------------------------------------------------------
+_NOT_INDIC = r"(?<![ऀ-ॿ઀-૿])"
+_NOT_INDIC_AFTER = r"(?![ऀ-ॿ઀-૿])"
+_NEW_NUMBER = re.compile(
+    r"\bnew\s+(phone\s+)?(number|no\.?|num)\b|\b(changed|changing|change)\s+(my\s+)?(phone\s+)?(number|no\.?)\b|\bnumber\s+(change|badal|badla)\w*\b"
+    r"|\b(lost|broke|broken|dropped|cracked|stolen|damaged)\s+(my\s+)?(old\s+)?(phone|mobile)\b|\b(phone|mobile)\s+(is\s+|got\s+|has\s+)?(lost|broken|broke|stolen|damaged|not working|dead)\b"
+    r"|\bnaya\s+(phone\s+)?(number|no\.?|num)\b|\bnaye\s+number\b|\bnumber\s+badal\w*\b|\b(phone|mobile)\s+(toot|tut|kho|gum|kharab|chori|kharaab)\w*\b"
+    r"|\b(mera|meri|mere)\s+(phone|mobile)\s+(kho|toot|tut|gum|kharab|chori)\w*\b|\bphone\s+(gir|gira)\s+(gaya|gya)\b|\bold\s+number\s+(band|not working|nahi)\b"
+    r"|नया\s*(फोन\s*)?(नंबर|नम्बर)|नये\s*नंबर|नंबर\s*बदल|(फोन|मोबाइल)\s*(टूट|खो|खराब|चोरी|गुम)"
+    r"|નવો\s*(ફોન\s*)?નંબર|નવા\s*નંબર|નંબર\s*બદલ|(ફોન|મોબાઇલ)\s*(તૂટ|ખોવાઈ|ખોવાય|બગડ|ચોરાઈ|ગુમ)",
+    I,
+)
+_FAMILY_TERM = re.compile(
+    r"\b(mum|mom|mummy|mommy|mumma|mamma|mother|dad|daddy|papa|pappa|beta|beti|bete|didi|dida|bhaiya|bhaiyya|bhai|bhabhi|"
+    r"maa|maaji|mataji|pitaji|bapu|bapuji|dadu|dada|dadi|nana|nani|mama|mami|chacha|chachi|mausi|massi|fufa|bua|"
+    r"grandma|grandpa)\b(?!['’]s\b)"
+    + "|" + _NOT_INDIC + r"(मम्मी|मम्मा|मां|माँ|मा जी|पापा|पिताजी|पिता जी|बेटा|बेटी|दीदी|भैया|भइया|भाई|भाभी|दादी|दादा|नानी|नाना|मामा|चाचा|मौसी|बुआ|अंकल|आंटी)" + _NOT_INDIC_AFTER
+    + "|" + r"(મમ્મી|મમ્મા|પપ્પા|બાપુજી|બાપુ|દીકરા|દીકરી|બેટા|બેટી|ભાઈ|ભૈયા|બહેન|દીદી|ભાભી|દાદા|દાદી|નાના|નાની|મામા|કાકા|માસી|ફોઈ|અંકલ|આંટી)",
+    I,
+)
+_MONEY_NOUN = re.compile(
+    r"\b(money|paise|paisa|pese|rs\.?\s?\d|rupees?|rupaye|rupiya|inr|amount|upi|gpay|google\s*pay|phonepe|paytm|bhim|"
+    r"bank\s+(account|details)|account\s+(number|no)|payment|recharge|cash|loan|udhaar|udhar|bail|fine|challan|e-?transfer)\b"
+    r"|₹|\b\d{3,6}\s*(rs|rupees?|rupaye|/-)|(?<![\d./:-])\d{4,6}(?![\d./:-])"
+    r"|पैसे|पैसा|रुपये|रुपए|रकम|भुगतान|पेमेंट|यूपीआई|फोनपे|गूगल\s*पे|पेटीएम"
+    r"|પૈસા|પૈસ|રૂપિયા|રકમ|ચુકવણી|પેમેન્ટ|યુપીઆઈ|ફોનપે|ગુગલ\s*પે|પેટીએમ",
+    I,
+)
+_REQUEST = re.compile(
+    r"\b(send|transfer|pay|give|lend|need|want|bhej\w*|bhejo|bhejna|de\s+do|dedo|dena|de\s+dena|chahiye|chahie|jama|dal\s+do|daal\s+do)\b"
+    r"|भेज|चाहिए|चाहिये|दे\s*दो|दे\s*दें|ट्रांसफर|डाल\s*दो|जमा"
+    r"|મોકલ|જોઈએ|આપો|આપ\s*ને|ટ્રાન્સફર|નાખો",
+    I,
+)
+_URGENT_HELP = re.compile(
+    r"\b(urgent(ly)?|emergency|asap|immediately|right now|jaldi|jldi|turant|abhi|foran|fatafat)\b|तुरंत|जल्दी|अभी|ज़रूरी|जरूरी|आपातकाल"
+    r"|તાત્કાલિક|જલ્દી|જલદી|અત્યારે|તરત|ઈમરજન્સી|જરૂરી",
+    I,
+)
+_HELP_ASK = re.compile(
+    r"\b(help\s+me|need\s+(your\s+)?help|need\s+some|i\s+need|send|bhej\w*|bhejo|madad|zarurat|zaroorat|chahiye|do\s+na|de\s+do|dedo|pay)\b"
+    r"|मदद|ज़रूरत|जरूरत|चाहिए|भेज|મદદ|જરૂર|જોઈએ|મોકલ",
+    I,
+)
+_DISTRESS = re.compile(
+    r"\b(police\s+(station|thana|custody)|thana|thane|arrest(ed)?|lock\s*up|jail|custody|accident|hospital|kidnap\w*|stranded|stuck|"
+    r"gir\s*ftar|giraftar|challan|case\s+ho)\b|पुलिस\s*(स्टेशन|थाने|हिरासत)|थाने|गिरफ्तार|हॉस्पिटल|अस्पताल|एक्सीडेंट|दुर्घटना"
+    r"|પોલીસ\s*(સ્ટેશન|કસ્ટડી)|પોલીસ|ધરપકડ|હોસ્પિટલ|અકસ્માત|એક્સિડન્ટ",
+    I,
+)
+_MAX_IMPERSONATION_CHARS = 800  # these are short chat messages; long emails are not this scam
+
+
+def _family_impersonation(text: str) -> tuple[Strength, str] | None:
+    if len(text) > _MAX_IMPERSONATION_CHARS or is_awareness_notice(text):
+        return None
+    family = _FAMILY_TERM.search(text)
+    if not family:
+        return None
+    asks_money = bool(_MONEY_NOUN.search(text) and _REQUEST.search(text))
+    asks_urgent_help = bool(_URGENT_HELP.search(text) and _HELP_ASK.search(text))
+    new_number = _NEW_NUMBER.search(text)
+    if new_number:
+        if asks_money or asks_urgent_help:
+            return Strength.SOFT, new_number.group(0)
+        return Strength.WEAK, new_number.group(0)
+    # No "new number" line, but a family word in distress (police station,
+    # accident, hospital) and a money demand: the voice-clone emergency scam.
+    distress = _DISTRESS.search(text)
+    if distress and asks_money:
+        return Strength.SOFT, distress.group(0)
+    return None
+
+
 def _spans_all(text: str, *patterns: re.Pattern[str]) -> bool:
     return all(p.search(text) for p in patterns)
 
@@ -284,6 +364,10 @@ def india_signals(text: str) -> list[Signal]:
     if _CARE.search(text) and _CONTACT.search(text):
         if any(_INDIAN_MOBILE.match(n) for n in extract_phone_numbers(text)):
             add("fake_customer_care", Strength.SOFT, _CARE.search(text).group(0))
+
+    impersonation = _family_impersonation(text)
+    if impersonation:
+        add("family_impersonation", impersonation[0], impersonation[1])
 
     hit = _first_unwarned(_WRONG_TRANSFER, text)
     if hit:

@@ -29,6 +29,7 @@ dependencies = [
 [project.optional-dependencies]
 telegram = ["python-telegram-bot>=21"]
 web = ["jinja2>=3.1", "python-multipart>=0.0.9"]
+media = ["faster-whisper>=1.0"]  # local speech-to-text for voice notes and videos (also needs ffmpeg)
 dev = ["python-telegram-bot>=21", "pytest>=8", "pytest-asyncio>=0.23", "qrcode>=7", "pillow>=10", "jinja2>=3.1", "python-multipart>=0.0.9"]
 
 [project.urls]

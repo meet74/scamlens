@@ -25,8 +25,10 @@ from .decision import decide
 from .extract import extract_links
 from .followup import Sessions, buttons, follow_up_text
 from .images import decode_qr, pdf_qr_codes, pdf_text
-from .models import CheckResult, IncomingMessage, Reply, Verdict
-from .reply import compose_reply, detect_language, service_text
+from .media.audio import MAX_AUDIO_BYTES, NoTranscriber, Transcriber, Transcript, default_transcriber
+from .media.video import TOO_LARGE, TOO_LONG, analyze_video
+from .models import AIJudgement, CheckResult, ImageReading, IncomingMessage, Reply, Signal, Strength, Verdict
+from .reply import compose_reply, detect_language, media_note_text, service_text
 from .reputation import NoReputation, Reputation
 from .rules import SHORTENERS, link_signals, qr_signals, run_rules, scam_type_from_signals
 from .unmask import NoUnmasker, Unmasker
@@ -35,6 +37,16 @@ log = logging.getLogger(__name__)
 
 MAX_TEXT_CHARS = 6000
 MAX_LINKS_TO_UNMASK = 3
+MAX_VIDEO_FRAMES_TO_AI = 3
+AI_IMAGE_SOFT = 0.8  # ai_generated at or above this: SOFT signal
+AI_IMAGE_WEAK = 0.5  # from here up to the SOFT line: WEAK signal
+
+# media_note values (reply.py turns them into words in each language)
+NOTE_VIDEO_TOO_LONG = "video too long"
+NOTE_VIDEO_TOO_LARGE = "video too large"
+NOTE_VIDEO_UNREADABLE = "couldn't read video"
+NOTE_AUDIO_TOO_LARGE = "audio too large"
+NOTE_NO_TRANSCRIPT = "couldn't transcribe"
 GREETINGS = {
     "hi", "hello", "hey", "start", "/start", "help", "/help", "namaste",
     "नमस्ते", "હેલો", "નમસ્તે", "हेलो",
@@ -50,12 +62,18 @@ async def check_message(
     unmasker: Unmasker | None = None,
     *,
     pdf: bytes | None = None,
+    transcriber: Transcriber | None = None,
 ) -> CheckResult:
     reputation = reputation or NoReputation()
     ai = ai or NoAIJudge()
     unmasker = unmasker or NoUnmasker()
+    transcriber = transcriber or NoTranscriber()
     caption = msg.text.strip()[:MAX_TEXT_CHARS]
     checked = ["wording"]
+    media_notes: list[str] = []
+    media_missing = False  # a media part could not be checked: not fully_checked
+    ai_generated: float | None = None
+    ai_generated_reason = ""
 
     # 1. Evidence. For an image: QR codes (local) and the AI's reading.
     qr_codes: list[str] = []
@@ -67,6 +85,7 @@ async def check_message(
         reading = await ai.judge_image(msg.image, caption)
         if reading is not None:
             image_text, judgement = reading.text, reading.judgement
+            ai_generated, ai_generated_reason = _best_ai_generated(None, "", reading)
             checked.append("screenshot")
         elif not isinstance(ai, NoAIJudge):
             ai_missing = True
@@ -78,6 +97,7 @@ async def check_message(
 
     # A PDF (web upload): QR codes and text are read locally, like an email attachment.
     pdf_words = ""
+    pdf = pdf or msg.document  # a document sent by a channel is treated as a PDF
     if pdf:
         qr_codes = list(dict.fromkeys([*qr_codes, *pdf_qr_codes(pdf)]))[:6]
         pdf_words = pdf_text(pdf)
@@ -87,7 +107,63 @@ async def check_message(
         if not msg.image and not caption and not pdf_words and not qr_codes:
             return CheckResult(Verdict.NO_RED_FLAGS, language="en", readable=False, from_image=True)
 
-    text = "\n".join(part for part in (caption, image_text, pdf_words, *qr_codes) if part)[:MAX_TEXT_CHARS]
+    # A video: frames (QR + AI image check) and the audio track as text.
+    spoken: list[str] = []
+    transcript: Transcript | None = None
+    frame_read = False
+    video_text = ""
+    if msg.video:
+        parts = await analyze_video(msg.video)
+        if parts.status == TOO_LONG:
+            media_notes.append(NOTE_VIDEO_TOO_LONG)
+        elif parts.status == TOO_LARGE:
+            media_notes.append(NOTE_VIDEO_TOO_LARGE)
+        elif not parts.ok:
+            media_notes.append(NOTE_VIDEO_UNREADABLE)
+        if not parts.ok:
+            media_missing = True
+        else:
+            checked.append("video")
+            for frame in parts.frames:
+                qr_codes = list(dict.fromkeys([*qr_codes, *decode_qr(frame)]))[:6]
+            if qr_codes and "qr" not in checked:
+                checked.append("qr")
+            video_text, judgement, ai_generated, ai_generated_reason, frame_read, frames_failed = (
+                await _read_frames(ai, parts.frames, caption, judgement, ai_generated, ai_generated_reason)
+            )
+            ai_missing = ai_missing or frames_failed
+            if parts.audio_wav:
+                transcript = await transcriber.transcribe(parts.audio_wav, "audio/wav")
+                if transcript is None or not transcript.text.strip():
+                    transcript = None
+                    media_notes.append(NOTE_NO_TRANSCRIPT)
+                    media_missing = True
+
+    if msg.audio:
+        if len(msg.audio) > MAX_AUDIO_BYTES:
+            media_notes.append(NOTE_AUDIO_TOO_LARGE)
+            media_missing = True
+        else:
+            got = await transcriber.transcribe(msg.audio, msg.audio_mime)
+            if got is None or not got.text.strip():
+                media_notes.append(NOTE_NO_TRANSCRIPT)
+                media_missing = True
+            else:
+                transcript = got
+
+    if transcript is not None:
+        spoken.append(transcript.text.strip())
+        checked.append("voice")
+
+    text = "\n".join(
+        part for part in (caption, image_text, video_text, pdf_words, *spoken, *qr_codes) if part
+    )[:MAX_TEXT_CHARS]
+
+    if (msg.video or msg.audio) and not text.strip() and not frame_read and ai_generated is None:
+        # Nothing at all could be read from the media.
+        return CheckResult(Verdict.NO_RED_FLAGS, language="en", readable=False,
+                           from_image=bool(msg.video), fully_checked=False,
+                           media_note="; ".join(dict.fromkeys(media_notes)))
 
     # 2. Vote 1: rules on the words, the links and any QR codes.
     signals = run_rules(text)
@@ -107,12 +183,27 @@ async def check_message(
     if links and not isinstance(reputation, NoReputation):
         checked.append("link reputation")
 
-    # 5. Vote 3: AI judge (already done for images).
+    # 5. Vote 3: AI judge (already done for images; a video's frames count as images,
+    #    and its caption or transcript is text that still needs the text judge).
     if not msg.image:
-        judgement = await ai.judge(text)
-        ai_missing = judgement is None and not isinstance(ai, NoAIJudge)
+        if msg.video and not (caption or spoken or pdf_words or qr_codes):
+            text_judgement, asked = None, False
+        else:
+            text_judgement, asked = await ai.judge(text), True
+        if asked and text_judgement is None and not isinstance(ai, NoAIJudge):
+            ai_missing = True
+        judgement = _stronger(judgement, text_judgement)
     if judgement is not None:
         checked.append("AI review")
+
+    # The AI may say a picture looks AI-generated. That can only RAISE risk;
+    # nothing here ever says a picture is real.
+    if ai_generated is not None:
+        checked.append("AI-image check")
+        if ai_generated >= AI_IMAGE_SOFT:
+            signals.append(Signal("ai_generated_image", Strength.SOFT, "ai", ai_generated_reason))
+        elif ai_generated >= AI_IMAGE_WEAK:
+            signals.append(Signal("ai_generated_image", Strength.WEAK, "ai", ai_generated_reason))
 
     signals = _dedupe(signals)
     verdict = decide(signals, judgement)
@@ -123,18 +214,71 @@ async def check_message(
         else:
             scam_type = scam_type_from_signals(signals) or "other"
 
+    language = detect_language(text)
+    if language == "en" and transcript is not None and transcript.language in ("hi", "gu") and not caption:
+        language = transcript.language  # romanised Hindi/Gujarati speech: reply in that language
+
     return CheckResult(
         verdict=verdict,
         signals=signals,
-        language=detect_language(text),
-        fully_checked=rep_ok and not ai_missing,
+        language=language,
+        fully_checked=rep_ok and not ai_missing and not media_missing,
         ai=judgement,
         scam_type=scam_type,
         unmasked=unmasked,
         qr_codes=qr_codes,
-        from_image=bool(msg.image),
-        checked=tuple(checked),
+        from_image=bool(msg.image or msg.video),
+        checked=tuple(dict.fromkeys(checked)),
+        transcript_used=transcript is not None,
+        media_note="; ".join(dict.fromkeys(media_notes)),
     )
+
+
+def _stronger(a: AIJudgement | None, b: AIJudgement | None) -> AIJudgement | None:
+    """Merge two AI votes. The scarier one wins: the AI can only raise risk."""
+    if a is None or b is None:
+        return a or b
+    if a.is_scam != b.is_scam:
+        return a if a.is_scam else b
+    return a if a.confidence >= b.confidence else b
+
+
+def _best_ai_generated(current: float | None, reason: str, reading: ImageReading) -> tuple[float | None, str]:
+    value = reading.ai_generated
+    if value is None or (current is not None and value <= current):
+        return current, reason
+    return value, (reading.ai_generated_reasons[0] if reading.ai_generated_reasons else "")
+
+
+def _pick_frames(frames: list[bytes], count: int) -> list[bytes]:
+    """Up to `count` frames spread evenly over the clip."""
+    if len(frames) <= count:
+        return frames
+    last = len(frames) - 1
+    return [frames[round(i * last / (count - 1))] for i in range(count)]
+
+
+async def _read_frames(ai: AIJudge, frames: list[bytes], caption: str, judgement, ai_generated, reason):
+    """Send up to 3 frames to the AI image judge (each call counts against the budget).
+
+    Returns (text read, judgement, ai_generated, reason, any frame read, all frames failed).
+    """
+    texts: list[str] = []
+    any_read = False
+    asked = 0
+    if isinstance(ai, NoAIJudge):
+        return "", judgement, ai_generated, reason, False, False
+    for frame in _pick_frames(frames, MAX_VIDEO_FRAMES_TO_AI):
+        asked += 1
+        reading = await ai.judge_image(frame, caption)
+        if reading is None:
+            continue
+        any_read = True
+        if reading.text.strip() and reading.text.strip() not in texts:
+            texts.append(reading.text.strip())
+        judgement = _stronger(judgement, reading.judgement)
+        ai_generated, reason = _best_ai_generated(ai_generated, reason, reading)
+    return "\n".join(texts), judgement, ai_generated, reason, any_read, asked > 0 and not any_read
 
 
 async def unmask_links(links, unmasker: Unmasker):
@@ -215,7 +359,10 @@ class ScamGuardService:
         limiter: RateLimiter | None = None,
         unmasker: Unmasker | None = None,
         sessions: Sessions | None = None,
+        transcriber: Transcriber | None = None,
     ):
+        # Voice to text: local faster-whisper if installed (FG_TRANSCRIBE=off disables), else none.
+        self._transcriber = transcriber if transcriber is not None else default_transcriber()
         self._reputation = reputation or NoReputation()
         self._ai = ai or NoAIJudge()
         # Channels where the AI vote may be used. WhatsApp is off by default
@@ -255,7 +402,8 @@ class ScamGuardService:
                     allow_ai: bool = True) -> CheckResult:
         """Run the checks and return the raw result (web and email-in format it themselves)."""
         ai = self._ai if (msg.channel in self._ai_channels and allow_ai) else NoAIJudge()
-        result = await check_message(msg, self._reputation, ai, self._unmasker, pdf=pdf)
+        result = await check_message(msg, self._reputation, ai, self._unmasker, pdf=pdf,
+                                     transcriber=self._transcriber)
 
         # Privacy: log the outcome, never the message or who sent it.
         key = f"{msg.channel}:{msg.user_id}"
@@ -276,7 +424,7 @@ class ScamGuardService:
         if msg.button:
             session = self._sessions.get(key)
             return Reply(follow_up_text(msg.button, session, language, country))
-        if not msg.image:
+        if not (msg.image or msg.video or msg.audio or msg.document):
             if not text:
                 return Reply(service_text("empty", language))
             lowered = text.lower()
@@ -296,6 +444,8 @@ class ScamGuardService:
 
         result = await self.check(msg)
 
+        if not result.readable and result.media_note:
+            return Reply(media_note_text(result.media_note, language))
         if not result.readable:
             needs_ai = msg.channel not in self._ai_channels or isinstance(self._ai, NoAIJudge)
             return Reply(service_text("image_needs_text" if needs_ai else "image_unreadable", language))

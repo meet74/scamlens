@@ -78,6 +78,8 @@ class CheckResult:
     from_image: bool = False
     readable: bool = True  # False: an image we could not read at all
     checked: tuple[str, ...] = ()  # which layers ran, shown to the person
+    transcript_used: bool = False  # True when spoken words (video or voice) were turned into text
+    media_note: str = ""  # why media was not fully checked, e.g. "video too long"; "; "-joined
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,10 @@ class ImageReading:
 
     text: str
     judgement: AIJudgement | None
+    # How likely the picture is AI-generated (0 to 1), or None if the model did
+    # not say. Only ever used to RAISE risk; a low number is never shown as "real".
+    ai_generated: float | None = None
+    ai_generated_reasons: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

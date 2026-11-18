@@ -88,7 +88,12 @@ IMAGE_PROMPT = SYSTEM_PROMPT.replace(
     "6. Report your finding only by calling the report_verdict tool.",
     "6. First transcribe the visible text faithfully, copying web addresses, phone\n"
     "   numbers and payment IDs exactly as shown. Skip phone status-bar clutter.\n"
-    "7. Report your finding only by calling the report_screenshot tool.",
+    "7. Also estimate how likely it is that the picture is AI-generated or a\n"
+    "   deepfake (smooth or warped faces, odd hands, garbled text, impossible\n"
+    "   lighting), especially for photos of people. Be conservative: ordinary\n"
+    "   photos and screenshots score low. This is only a hint; you cannot prove\n"
+    "   it either way, so never call an image genuine.\n"
+    "8. Report your finding only by calling the report_screenshot tool.",
 )
 
 IMAGE_TOOL = {
@@ -100,6 +105,16 @@ IMAGE_TOOL = {
             "visible_text": {
                 "type": "string",
                 "description": "The readable text in the image, in reading order. Max 3000 characters.",
+            },
+            "ai_generated": {
+                "type": "number",
+                "description": "0.0 to 1.0: how likely the picture is AI-generated or a deepfake.",
+            },
+            "ai_generated_reasons": {
+                "type": "array",
+                "items": {"type": "string"},
+                "maxItems": 3,
+                "description": "Up to three short visual reasons, each under 12 words.",
             },
             **VERDICT_TOOL["input_schema"]["properties"],
         },
@@ -253,7 +268,20 @@ def parse_image_reading(data: object) -> ImageReading | None:
     text = data.get("visible_text")
     if not isinstance(text, str):
         return None
-    return ImageReading(text=text[:4000], judgement=parse_judgement(data))
+    ai_generated = data.get("ai_generated")
+    if isinstance(ai_generated, bool) or not isinstance(ai_generated, (int, float)) or ai_generated != ai_generated:
+        ai_generated = None
+    else:
+        ai_generated = min(1.0, max(0.0, float(ai_generated)))
+    reasons = data.get("ai_generated_reasons") or []
+    if not isinstance(reasons, list):
+        reasons = []
+    return ImageReading(
+        text=text[:4000],
+        judgement=parse_judgement(data),
+        ai_generated=ai_generated,
+        ai_generated_reasons=tuple(str(r)[:120] for r in reasons[:3]),
+    )
 
 
 def parse_judgement(data: object) -> AIJudgement | None:
