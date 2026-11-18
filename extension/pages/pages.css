@@ -1,0 +1,24 @@
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; color: #1b1b1b; background: #fff; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 17px; margin: 20px 0 6px; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+input[type=text], input[type=url], input[type=password], select { width: 100%; box-sizing: border-box; padding: 7px 8px; font: inherit; border: 1px solid #777; border-radius: 6px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 12px 0; }
+.check input { margin-top: 5px; }
+button { font: inherit; cursor: pointer; padding: 7px 14px; border-radius: 6px; border: 1px solid #1f5fbf; background: #1f5fbf; color: #fff; }
+button.secondary { background: #fff; color: #1f5fbf; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
+.note { font-size: 13px; opacity: .8; }
+.status { margin-top: 10px; min-height: 1.4em; }
+.status.err { color: #b3261e; }
+ul.plain { padding-left: 20px; }
+.popup { width: 340px; padding: 14px; box-sizing: border-box; }
+.popup h1 { font-size: 17px; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1e1f22; color: #f2f2f2; }
+  input[type=text], input[type=url], input[type=password], select { background: #2b2d31; color: #f2f2f2; border-color: #888; }
+  button.secondary { background: #2b2d31; color: #9bbcf3; border-color: #9bbcf3; }
+  .status.err { color: #ff8a80; }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Guard options</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <main>
+    <h1>Family Guard options</h1>
+
+    <label for="apiBase">Server address</label>
+    <input type="url" id="apiBase" autocomplete="off" spellcheck="false">
+    <p class="note">Default: http://127.0.0.1:8090 (a server on this computer). Any other server must use https. Saving asks the browser for permission to contact it.</p>
+
+    <label for="apiKey">API key (optional)</label>
+    <input type="password" id="apiKey" autocomplete="off" spellcheck="false">
+    <p class="note">Only needed if your server requires one. Stored on this device only, not synced.</p>
+
+    <label for="country">Country</label>
+    <select id="country">
+      <option value="IN">India</option>
+      <option value="CA">Canada</option>
+      <option value="US">United States</option>
+      <option value="GB">United Kingdom</option>
+      <option value="AU">Australia</option>
+      <option value="NZ">New Zealand</option>
+      <option value="SG">Singapore</option>
+    </select>
+
+    <h2>Privacy</h2>
+    <label class="check"><input type="checkbox" id="consent">
+      <span>I understand that the open email's sender, subject, text and links are sent to the server above when a check runs. <a href="onboarding.html">See exactly what is sent.</a></span></label>
+    <label class="check"><input type="checkbox" id="autoCheck">
+      <span>Check each email automatically when I open it (needs the box above).</span></label>
+
+    <button id="save" type="button">Save</button>
+    <p id="status" class="status" role="status"></p>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
