@@ -91,3 +91,13 @@ test("messageKey: same message same key, different body different key", () => {
   assert.equal(messageKey(a), messageKey(b));
   assert.notEqual(messageKey(a), messageKey({ ...b, body: b.body + " more" }));
 });
+
+test("outlook: body id with a suffix (UniqueMessageBody_1) is found even without aria-label", () => {
+  const doc = new JSDOM(`<div role="main"><div role="heading" aria-level="2">Hi there</div>
+    <button title="Amazon.in &lt;shipment-tracking@amazon.in&gt;">Amazon.in</button>
+    <div id="UniqueMessageBody_1"><div class="x"><p>Your parcel shipped.</p></div></div></div>`).window.document;
+  const ex = extractOutlook(doc);
+  assert.ok(ex, "message found");
+  assert.match(ex.body, /Your parcel shipped/);
+  assert.equal(ex.sender.address, "shipment-tracking@amazon.in");
+});

@@ -86,7 +86,12 @@ function scan() {
     current = { key, ex };
     ensureBanner(ex, key);
     const entry = cache.get(key);
-    if (entry) {
+    if (entry && entry.state.kind === "idle" && settings.autoCheckActive && autoAllowed()) {
+      // The email was first seen before consent was given (idle, button
+      // shown). Consent has now been granted, so check it without a reload.
+      autoTimes.push(Date.now());
+      runCheck(key, ex);
+    } else if (entry) {
       // Only redraw when the state changed, so an open "Details" stays open.
       if (banner.shown !== entry.state) {
         banner.shown = entry.state;
