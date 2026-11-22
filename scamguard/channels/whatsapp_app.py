@@ -54,6 +54,7 @@ class WhatsAppSettings:
     access_token: str = ""
     phone_number_id: str = ""
     graph_version: str = "v21.0"  # check Meta's docs for the current version
+    graph_base: str = "https://graph.facebook.com"  # only changed to point tests at a fake Meta
 
 
 class Sender(Protocol):
@@ -74,7 +75,7 @@ class WhatsAppSender:
     async def _post(self, payload: dict) -> None:
         s = self._settings
         response = await self._client.post(
-            f"https://graph.facebook.com/{s.graph_version}/{s.phone_number_id}/messages",
+            f"{s.graph_base.rstrip('/')}/{s.graph_version}/{s.phone_number_id}/messages",
             headers=self._auth,
             json={"messaging_product": "whatsapp", "to": payload.pop("to"), **payload},
         )
@@ -107,7 +108,8 @@ class WhatsAppSender:
 
     async def fetch_media(self, media_id: str, max_bytes: int) -> bytes:
         """Download one media file right away (its URL expires in about 5 minutes)."""
-        return await wm.fetch_media(self._client, self._settings.graph_version, self._auth, media_id, max_bytes)
+        return await wm.fetch_media(self._client, self._settings.graph_version, self._auth, media_id, max_bytes,
+                                    base=self._settings.graph_base)
 
     async def download_media(self, media_id: str) -> bytes | None:
         """Older image-only helper: bytes, or None when too big or unavailable."""
@@ -390,6 +392,7 @@ def create_app_from_env() -> FastAPI:
             access_token=os.environ["WHATSAPP_ACCESS_TOKEN"],
             phone_number_id=os.environ["WHATSAPP_PHONE_NUMBER_ID"],
             graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", "v21.0"),
+            graph_base=os.getenv("WHATSAPP_GRAPH_BASE", "https://graph.facebook.com"),
         )
     except KeyError as missing:
         raise SystemExit(f"Missing setting {missing}. See .env.example.")

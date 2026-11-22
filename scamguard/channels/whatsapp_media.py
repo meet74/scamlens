@@ -56,11 +56,12 @@ def base_mime(mime: str) -> str:
 
 
 async def fetch_media(client: httpx.AsyncClient, graph_version: str, auth: dict,
-                      media_id: str, max_bytes: int) -> bytes:
+                      media_id: str, max_bytes: int,
+                      base: str = "https://graph.facebook.com") -> bytes:
     """Resolve a media id to bytes. Raises MediaTooLarge / MediaGone / MediaUnavailable."""
     for _attempt in (1, 2):
         try:
-            meta = await client.get(f"https://graph.facebook.com/{graph_version}/{media_id}", headers=auth)
+            meta = await client.get(f"{base.rstrip('/')}/{graph_version}/{media_id}", headers=auth)
             if meta.status_code == 404:
                 continue
             meta.raise_for_status()
