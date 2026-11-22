@@ -17,13 +17,13 @@ instead of building more.
 
 | # | Task | Owner | Done when |
 |---|---|---|---|
-| 0.1 | Fix the cookie test (newer httpx keeps both cookies) | Agent: repo-hygiene | 269/269 pass |
-| 0.2 | GitHub Actions CI (Python 3.11 and 3.12, pytest, evals) | Agent: repo-hygiene | Workflow file valid, runs locally |
-| 0.3 | `pyproject.toml` metadata, optional extras (telegram, whatsapp) | Agent: repo-hygiene | Web-only install works without Telegram |
-| 0.4 | SECURITY.md, CONTRIBUTING.md, short README top section | Agent: repo-hygiene | Files present |
-| 0.5 | Real benchmark: public datasets, harness with per-language and per-category scores | Agent: benchmark | Harness runs; dataset sources and licences documented |
+| 0.1 | Fix the cookie test (newer httpx keeps both cookies) | Done | 269/269 pass |
+| 0.2 | GitHub Actions CI (Python 3.11 and 3.12, pytest, evals) | Done | Workflow file valid, runs locally |
+| 0.3 | `pyproject.toml` metadata, optional extras (telegram, whatsapp) | Done | Web-only install works without Telegram |
+| 0.4 | SECURITY.md, CONTRIBUTING.md, short README top section | Done | Files present |
+| 0.5 | Real benchmark: public datasets, harness with per-language and per-category scores | Done | Harness runs; dataset sources and licences documented |
 | 0.6 | Live reputation lookups and free threat feeds (URLhaus) | Later (needs network) | Lookups verified against live services |
-| 0.7 | Publish on GitHub, demo video, LinkedIn post | Owner (you) | Repo public and green |
+| 0.7 | Publish on GitHub, demo video, LinkedIn post | Owner | Repo public and green |
 
 **Gate:** honest benchmark score published. Below about 85% on real data,
 fix detection before anything else.
@@ -37,7 +37,7 @@ fix detection before anything else.
 - Hinglish first, then Marathi, Tamil, Bengali, Telugu.
 - Reporting: 1930 helpline, cybercrime.gov.in, Chakshu text pre-filled.
 
-Started now by Agent: india-detection (gap audit plus first rules, with tests).
+Started: gap audit and first India rules, with tests (see docs/INDIA_DETECTION.md).
 
 **Gate:** beats a plain "paste it into an AI" baseline on the benchmark.
 
