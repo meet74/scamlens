@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 (unreleased)
+
+- Tested end to end: browser extension in real Chromium (fake Gmail/Outlook), WhatsApp bot against a fake Meta server (15 scenarios), red-team messages and API fuzzing.
+- Extension: consent now applies to an already-open email; banner protected from page CSS; Outlook message body found.
+- Detection: normaliser for evasions (K Y C, 0TP, p@y, "dot com", split links, look-alike letters); wider family, extortion, task-deposit and voucher rules; two false alarms fixed.
+- API hardening: PDFs parsed in a memory-limited child process (PDF bombs), image pixel limit, long text keeps head and tail, video resolution limit, consistent error bodies.
+- WhatsApp: webhook bodies over 1 MB refused; Graph base URL configurable (WHATSAPP_GRAPH_BASE).
+- Red-team set added to the benchmark (evals/benchmark/data/redteam_2026_11.jsonl).
+
 ## 0.6.0 (unreleased)
 
 - WhatsApp: photos, videos, voice notes and PDFs, with a "Checking..." message for slow media, size limits and per-sender limits.
