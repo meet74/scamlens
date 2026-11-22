@@ -26,10 +26,12 @@ from dataclasses import dataclass
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette import formparsers
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from .. import __version__
 from ..countries import parse_country
+from ..images import MAX_IMAGE_PIXELS, image_too_large
 from ..reply import media_note_text
 from ..models import IncomingMessage
 from ..pipeline import MAX_TEXT_CHARS, RateLimiter, ScamGuardService
@@ -171,7 +173,20 @@ def combine_text(text: str, url: str, subject: str, sender: str) -> str:
         head += "\n"
     tail = f"\n{url}" if url else ""
     room = max(0, MAX_TEXT_CHARS - len(head) - len(tail))
-    return (head + text.strip()[:room] + tail).strip()[:MAX_TEXT_CHARS]
+    return (head + _clip(text.strip(), room) + tail).strip()[:MAX_TEXT_CHARS]
+
+
+def _clip(text: str, room: int) -> str:
+    """Fit `text` into `room` characters by cutting the MIDDLE, so a link or a demand at the very end survives.
+
+    Cutting only the end let a scammer pad a message with 6,000 harmless characters and put the link last.
+    """
+    if len(text) <= room:
+        return text
+    gap = "\n...\n" if room > 40 else ""
+    keep = room - len(gap)
+    head = keep - keep // 2
+    return text[:head] + gap + text[len(text) - (keep - head):]
 
 
 def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(), clock=time.monotonic) -> FastAPI:
@@ -224,14 +239,16 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
                 return _error(413, "That request is too large.")
             try:
                 fields = json.loads(raw or b"null")
-            except ValueError:
+            except (ValueError, RecursionError):  # RecursionError: "[[[[...", nested deeper than Python allows
                 return _error(400, "The request body is not valid JSON.")
             if not isinstance(fields, dict):
                 return _error(400, "Send a JSON object with text, url or a file.")
         else:
             try:
                 form = await request.form(max_files=1, max_fields=12, max_part_size=MAX_JSON_BYTES)
-            except Exception:
+            except Exception as exc:
+                if "exceeded maximum size" in str(exc):  # one text field over the size cap
+                    return _error(413, "That request is too large.")
                 return _error(400, "We couldn't read that request. Send multipart form data or JSON.")
             try:
                 fields = {k: v for k, v in form.items() if isinstance(v, str)}
@@ -252,7 +269,8 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
         raw_country = fields.get("country")
         if isinstance(raw_country, str) and raw_country.strip():
             country = parse_country(raw_country) or ""  # unknown: worldwide advice
-        source = fields.get("source") if fields.get("source") in SOURCES else "api"
+        raw_source = fields.get("source")
+        source = raw_source if isinstance(raw_source, str) and raw_source in SOURCES else "api"
 
         if not file_bytes:
             if not combined.strip():
@@ -268,6 +286,8 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             return _error(400, "That kind of file can't be checked.")
         if len(file_bytes) > LIMITS[kind]:
             return _error(413, f"That file is too large. The limit for this type is {LIMITS[kind] // MB} MB.")
+        if kind == "image" and image_too_large(file_bytes):  # a tiny file can hold billions of pixels
+            return _error(413, f"That image is too large. The limit is {MAX_IMAGE_PIXELS // 1_000_000} megapixels.")
         return _Parsed(combined, country, source, kind, file_bytes, mime)
 
     def message(p: _Parsed, who: str) -> tuple[IncomingMessage, bytes | None]:
@@ -356,6 +376,13 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
     async def health(request: Request):
         return _json(200, {"status": "ok", "version": __version__})
 
+    async def plain_http_error(request: Request, exc: StarletteHTTPException):
+        """Unknown path or wrong method: the same {"status": "error", "message"} shape as every other error."""
+        messages = {404: "Not found.", 405: "That method is not allowed here."}
+        return _error(exc.status_code, messages.get(exc.status_code, "The request could not be handled."),
+                      dict(exc.headers) if exc.headers else None)
+
+    app.add_exception_handler(StarletteHTTPException, plain_http_error)
     app.add_api_route("/v1/check", check, methods=["POST"], include_in_schema=False)
     app.add_api_route("/v1/jobs/{job_id}", job, methods=["GET"], include_in_schema=False)
     app.add_api_route("/v1/health", health, methods=["GET", "HEAD"], include_in_schema=False)

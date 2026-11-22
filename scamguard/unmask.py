@@ -17,6 +17,7 @@ Side effect worth knowing: some shorteners count our request as a click.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Protocol
 from urllib.parse import urljoin, urlsplit
 
@@ -29,6 +30,7 @@ from .rules import SHORTENERS
 log = logging.getLogger(__name__)
 
 MAX_HOPS = 5
+_PLAIN_HOST = re.compile(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")
 REDIRECT_CODES = {301, 302, 303, 307, 308}
 
 
@@ -45,7 +47,9 @@ class NoUnmasker:
 
 def _is_shortener(url: str) -> bool:
     host = (urlsplit(url).hostname or "").lower()
-    return bool(host) and registrable_domain(host) in SHORTENERS
+    if not _PLAIN_HOST.fullmatch(host):  # "127.0.0.1\\.bit.ly" is not a bit.ly address, whatever the suffix says
+        return False
+    return registrable_domain(host) in SHORTENERS
 
 
 class LinkUnmasker:

@@ -11,6 +11,7 @@
 - Benchmark harness over public datasets (evals/benchmark/), see docs/BENCHMARK.md.
 - `.env` is now read automatically when running outside Docker.
 - docs/GUIDE.md: a plain-language tour of the code.
+- Red-team pass (November 2026): `scamguard/normalize.py` undoes "K Y C", `0TP`, "sbi dot com", zero-width and look-alike letters before the rules run; new red-team benchmark set; API hardening (explicit 25 MP image limit, PDFs read in a memory-limited worker process, long text keeps its end, standard error bodies for 404/405, nested-JSON 400, 8K video cap). See docs/BENCHMARK.md and docs/API.md.
 
 ## 0.4.0
 

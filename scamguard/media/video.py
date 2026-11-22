@@ -13,7 +13,7 @@ import os
 import tempfile
 from dataclasses import dataclass, field
 
-from .ffmpeg import extract_wav, probe, run_ffmpeg
+from .ffmpeg import extract_wav, probe_details, run_ffmpeg
 
 log = logging.getLogger(__name__)
 
@@ -22,6 +22,7 @@ MAX_VIDEO_SECONDS = 180
 MAX_FRAMES = 8
 FRAME_EVERY_SECONDS = 2.0
 MAX_FRAME_WIDTH = 1024
+MAX_VIDEO_PIXELS = 7680 * 4320  # 8K UHD per frame; a 12000x12000 clip made ffmpeg use ~1 GB
 
 # status values
 OK = "ok"
@@ -61,9 +62,12 @@ def _analyze(data: bytes, folder: str) -> VideoParts:
     with open(source, "wb") as handle:
         handle.write(data)
 
-    duration, has_audio = probe(source)
+    duration, has_audio, pixels = probe_details(source)
     if duration is None or duration <= 0:
         return VideoParts(UNREADABLE)
+    if pixels > MAX_VIDEO_PIXELS:  # decoding such frames needs gigabytes; refuse before any decoding
+        log.warning("video refused: frames over %d pixels", MAX_VIDEO_PIXELS)
+        return VideoParts(UNREADABLE, duration=duration)
     if duration > MAX_VIDEO_SECONDS:
         return VideoParts(TOO_LONG, duration=duration)
 

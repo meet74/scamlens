@@ -137,8 +137,8 @@ def _dots(match: re.Match) -> str:
 
 # Links and ids are left alone by the word fixes (a domain label is not a typo).
 _PROTECT = re.compile(
-    r"(?i)((?:https?://|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.-]+"
-    r"|\b[a-z0-9._-]{2,}@(?:upi|ybl|paytm|okaxis|oksbi|okhdfcbank|okicici|ibl|axl|apl|sbi|icici|hdfcbank|axisbank"
+    r"(?i)((?:https?://|www\.)\S+|[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,190}"
+    r"|\b[a-z0-9._-]{2,64}@(?:upi|ybl|paytm|okaxis|oksbi|okhdfcbank|okicici|ibl|axl|apl|sbi|icici|hdfcbank|axisbank"
     r"|kotak|yesbank|pnb|jio|airtel|freecharge)\b)"
 )
 

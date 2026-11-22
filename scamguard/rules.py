@@ -157,11 +157,11 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
     ("investment_returns", Strength.SOFT, [
         re.compile(r"\b(guaranteed|assured|risk[- ]?free|fixed)\b.{0,30}\b(returns?|profits?|income)\b", I),
         re.compile(r"\bdouble your (money|investment)\b", I),
-        re.compile(r"\d+\s?%\s*(daily|per day|a day|weekly|per week|monthly returns?|profit)", I),
+        re.compile(r"(?<!\d)\d+\s?%\s*(daily|per day|a day|weekly|per week|monthly returns?|profit)", I),
         re.compile(r"\b(trading|investment|crypto|stock|ipo|forex)\b.{0,50}\b(whatsapp group|telegram group|vip group|tips|signals?)\b", I),
         re.compile(r"\b(pre[- ]?ipo|unlisted)\s+shares?\b.{0,120}\b(pay|book|slots?|allot\w*|list(ing|ed)? (at|price))", I),
         re.compile(r"\b(sure[- ]?shot|100%\s*(sure|pakka|guaranteed)|pakka\s+(profit|munafa)|zero\s+risk)\b", I),
-        re.compile(r"\b(roz|rozana|har\s*din|daily)\s*\d+\s?%|\d+\s?%\s*(roz|rozana|har\s*din)\b", I),
+        re.compile(r"\b(roz|rozana|har\s*din|daily)\s*\d+\s?%|(?<!\d)\d+\s?%\s*(roz|rozana|har\s*din)\b", I),
         re.compile(r"\b(crypto|trading|arbitrage)\s+(bot|app|platform)\b.{0,100}\b(earn|profit|returns?|deta|milta)\b|\b(made|earned|profit of)\s+(rs\.?\s?|₹\s?)?[\d,]+\s?k?\s+(last week|yesterday|this week|in a day|in \d+ days)\b.{0,80}\b(trading|crypto|platform|invest\w*)\b|\b(trading|crypto|platform)\b.{0,120}\b(made|earned)\s+(rs\.?\s?|₹\s?)?[\d,]+\s?k?\s+(last week|yesterday|this week|in a day)\b", I),
         re.compile(r"गारंटीड|पक्का मुनाफा|पैसा डबल|ગેરંટી|પૈસા ડબલ|ખાતરીપૂર્વક નફો"),
     ]),

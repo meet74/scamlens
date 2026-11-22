@@ -473,6 +473,11 @@ _MEDIA_NOTES = {
         "hi": "मैं यह वीडियो पढ़ नहीं सका, इसलिए इसकी पूरी जांच नहीं हुई।",
         "gu": "હું આ વીડિયો વાંચી શક્યો નથી, તેથી તેની પૂરી તપાસ થઈ નથી.",
     },
+    "couldn't read PDF": {
+        "en": "I could not read this PDF, so it was not fully checked.",
+        "hi": "मैं यह PDF पढ़ नहीं सका, इसलिए इसकी पूरी जांच नहीं हुई।",
+        "gu": "હું આ PDF વાંચી શક્યો નથી, તેથી તેની પૂરી તપાસ થઈ નથી.",
+    },
     "audio too large": {
         "en": "The audio file is bigger than 16 MB, so I could not check it.",
         "hi": "ऑडियो फ़ाइल 16 MB से बड़ी है, इसलिए मैं उसे जांच नहीं सका।",
