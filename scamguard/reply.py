@@ -336,6 +336,11 @@ _FLAGS: dict[str, dict[str, str]] = {
         "hi": "छोटा किया गया लिंक असली पता छिपाता है।",
         "gu": "ટૂંકી લિંક સાચું સરનામું છુપાવે છે.",
     },
+    "forward_chain": {
+        "en": "Asks you to forward it to many people before you get anything.",
+        "hi": "कुछ मिलने से पहले इसे कई लोगों को फॉरवर्ड करने को कहा गया है।",
+        "gu": "કંઈ મળે તે પહેલાં ઘણા લોકોને ફોરવર્ડ કરવા કહે છે.",
+    },
     "urgency": {
         "en": "Pushes you to act right now.",
         "hi": "तुरंत कुछ करने का दबाव है।",

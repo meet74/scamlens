@@ -17,6 +17,7 @@ import re
 from .extract import Link, extract_links, extract_phone_numbers
 from .india_rules import india_signals, is_awareness_notice
 from .models import Signal, Strength
+from .normalize import normalize
 
 I = re.IGNORECASE
 
@@ -48,6 +49,15 @@ BRANDS: dict[str, set[str]] = {
     "aadhaar": {"uidai.gov.in"},
     "incometax": {"incometax.gov.in"},
     "bluedart": {"bluedart.com"},
+    "parivahan": {"parivahan.gov.in"},
+    "echallan": {"parivahan.gov.in"},
+    "pmsuryaghar": {"pmsuryaghar.gov.in"},
+    "digilocker": {"digilocker.gov.in"},
+    "licindia": {"licindia.in", "licindia.com"},
+    "jio": {"jio.com", "jio.in"},
+    "hdfcbank": {"hdfcbank.com", "hdfcbank.net", "hdfc.bank.in"},
+    "icicibank": {"icicibank.com", "icici.bank.in"},
+    "onlinesbi": {"onlinesbi.sbi", "onlinesbi.com"},
     # UK, US, Australia, New Zealand, Singapore
     "royalmail": {"royalmail.com"},
     "evri": {"evri.com"},
@@ -96,6 +106,7 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
     ("gift_card_payment", Strength.HARD, [
         re.compile(r"(buy|purchase|get|pay|send|kharid)\b.{0,50}(gift\s?cards?|google play cards?|itunes cards?|steam cards?|gift vouchers?)", I),
         re.compile(r"(gift\s?cards?|google play cards?|itunes cards?).{0,50}(code|number|scratch|photo|picture|pin)", I),
+        re.compile(r"(amazon|google play|flipkart|itunes|apple|steam|paytm)\s+(gift\s+)?(vouchers?|cards?)\b.{0,80}\b(scratch|photos?|pictures?|send (me )?the (code|pin|number))|\b(vouchers?|gift cards?)\b.{0,60}\bscratch\b.{0,40}\b(send|share|photo)", I | re.S),
         re.compile(r"गिफ्ट कार्ड|ગિફ્ટ કાર્ડ"),
     ]),
     ("crypto_payment", Strength.HARD, [
@@ -103,10 +114,13 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\b(bitcoin|crypto)\s?(atm|machine|wallet address)\b", I),
     ]),
     ("remote_access_app", Strength.HARD, [
-        re.compile(r"\b(anydesk|teamviewer|quick\s?support|rustdesk|ultraviewer|ammyy)\b", I),
+        re.compile(r"\b(any\s?desk|team\s?viewer|quick\s?support|rust\s?desk|ultra\s?viewer|ammyy)\b", I),
     ]),
     ("digital_arrest", Strength.HARD, [
-        re.compile(r"digital(ly)?\s+arrest", I),
+        re.compile(r"digital(ly)?\s+(arrest|custody)", I),
+        re.compile(r"\b(do not|don't|dont|never)\s+(disconnect|cut|hang up|end)\s+(this|the|your)\s+(video\s+)?(call|line)\b.{0,160}\b(police|cbi|officer|investigation|custody|arrest|narcotics|crime)", I | re.S),
+        re.compile(r"\b(police|cbi|officer|investigation|narcotics|crime\s*branch)\b.{0,160}\b(do not|don't|dont|never)\s+(disconnect|cut|hang up|end)\s+(this|the|your)\s+(video\s+)?(call|line)\b", I | re.S),
+        re.compile(r"\b(call|phone|line)\s+(mat|na)\s+(kaat|kat|cut|disconnect|band)\w*\b.{0,160}\b(police|cbi|officer|narcotics|crime|customs)|\b(police|cbi|officer|narcotics|crime\s*branch|customs)\b.{0,160}\b(call|phone|line)\s+(mat|na)\s+(kaat|kat|cut|disconnect|band)\w*", I | re.S),
         re.compile(r"डिजिटल\s*(अरेस्ट|गिरफ्तार)|ડિજિટલ\s*(અરેસ્ટ|ધરપકડ)"),
         re.compile(r"(stay|remain)\s+on\s+(the\s+)?(video\s+)?call.{0,60}(police|cbi|officer|investigation)", I),
         re.compile(r"video\s*call\s*(par|pe|me|mein)\s*(bane\s*)?(rahiye|rahna|rahein|rahen)\b.{0,80}(police|cbi|crime|officer|investigation|jaanch)", I),
@@ -120,13 +134,15 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"किसी को (मत|न) बता|કોઈને (ન|ના) કહ"),
     ]),
     ("threat_account", Strength.SOFT, [
-        re.compile(r"\b(account|card|kyc|sim|number|service|electricity|power|bijli|pan|aadhaar|wallet|netbanking|upi|subscription|membership)\b.{0,50}\b(block(ed)?|suspend(ed)?|deactivat(ed|e)|disconnect(ed)?|closed?|frozen|freeze|expir(e|ed|es|ing)|restrict(ed)?|lock(ed)?|cut off|terminated?|band ho)", I),
+        re.compile(r"\b(account|card|kyc|sim|number|service|connection|electricity|power|bijli|pan|aadhaar|wallet|netbanking|upi|subscription|membership)\b.{0,50}\b(block(ed)?|suspend(ed)?|deactivat(ed|e)|disconnect(ed)?|closed?|frozen|freeze|expir(e|ed|es|ing)|restrict(ed)?|lock(ed)?|cut off|terminated?|band ho)", I),
         re.compile(r"\b(account|card|kyc|sim|number|bijli|connection|pan|aadhaar|wallet|upi|service)\b.{0,60}\b(band|block|kat|kaat|suspend|expire|bund)\s+(ho\s+(ja\w+|gaya|chuka|sakta)|kar\s+di\w*|kar\s+diy\w+|hone\s+wala)|\b(kaat|kat)\s+(di\w+|jayega|jaayega|jaega)\b", I),
+        re.compile(r"\b(else|otherwise|or|warna|unless)\b.{0,20}\b(supply|power|electricity|bijli|connection)\b.{0,25}\b(stops?|cut|disconnect\w*|off|band)\b", I),
+        re.compile(r"(वीज|कनेक्शन|खाते|सिम|खाता).{0,40}(कापले|कापली|कापला|खंडित|बंद होईल|ब्लॉक)"),
         re.compile(r"(खाता|खाते|केवाईसी|बिजली|सिम|कार्ड|पैन).{0,40}(बंद|ब्लॉक|निलंबित|काट|समाप्त)"),
         re.compile(r"(ખાતું|ખાતા|કેવાયસી|વીજળી|સિમ|કાર્ડ|પાન).{0,40}(બંધ|બ્લોક|કપાઈ|કાપી|સમાપ્ત)"),
     ]),
     ("threat_legal", Strength.SOFT, [
-        re.compile(r"\b(arrest(ed)?|warrant|legal action|court case|lawsuit|police case|\bfir\b|jail|deport(ed|ation)?|money laundering|criminal charges?)\b", I),
+        re.compile(r"\b(arrest(ed)?|warrant|legal action|court case|court notice|legal notice|summons|lawsuit|police case|\bfir\b|jail|deport(ed|ation)?|money laundering|criminal charges?)\b", I),
         re.compile(r"गिरफ्तार|वारंट|कानूनी कार्रवाई|मनी लॉन्ड्रिंग"),
         re.compile(r"ધરપકડ|વોરંટ|કાનૂની કાર્યવાહી|મની લોન્ડરિંગ"),
     ]),
@@ -135,13 +151,18 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\b(you('ve| have)? (won|been selected)|winner|claim your (prize|reward|gift))\b", I),
         re.compile(r"congratulations.{0,60}(prize|won|selected|reward|cash)", I),
         re.compile(r"\b(jeet(a|e|i|ne)|jeete|jeet liye)\b.{0,40}(lakh|crore|rupaye|rs\.?|₹|inaam)|(lakh|crore|₹|rs\.?).{0,40}\b(jeet\w*|inaam)\b|\b(badhai ho|aap(ne|ko)).{0,40}\b(lottery|inaam|kbc)\b", I),
-        re.compile(r"लॉटरी|केबीसी|इनाम जीत|आपने जीता|आपने.{0,30}(लाख|करोड़).{0,20}जीत|લોટરી|ઇનામ જીત|તમે જીત્યા"),
+        re.compile(r"लॉटरी|केबीसी|इनाम जीत|आपने जीता|आपने.{0,30}(लाख|करोड़).{0,20}जीत|લોટરી|ઇનામ જીત|તમે જીત્યા|જીતી છે|જીત્યા છો|લકી ડ્રો"),
+        re.compile(r"\b(free|muft)\b.{0,30}\b(laptops?|smartphones?|mobiles?|phones?|scooty|scooter|recharge|gas cylinders?|ration)\b.{0,100}\b(yojana|scheme|govt|government|sarkari)\b", I),
     ]),
     ("investment_returns", Strength.SOFT, [
         re.compile(r"\b(guaranteed|assured|risk[- ]?free|fixed)\b.{0,30}\b(returns?|profits?|income)\b", I),
         re.compile(r"\bdouble your (money|investment)\b", I),
         re.compile(r"\d+\s?%\s*(daily|per day|a day|weekly|per week|monthly returns?|profit)", I),
         re.compile(r"\b(trading|investment|crypto|stock|ipo|forex)\b.{0,50}\b(whatsapp group|telegram group|vip group|tips|signals?)\b", I),
+        re.compile(r"\b(pre[- ]?ipo|unlisted)\s+shares?\b.{0,120}\b(pay|book|slots?|allot\w*|list(ing|ed)? (at|price))", I),
+        re.compile(r"\b(sure[- ]?shot|100%\s*(sure|pakka|guaranteed)|pakka\s+(profit|munafa)|zero\s+risk)\b", I),
+        re.compile(r"\b(roz|rozana|har\s*din|daily)\s*\d+\s?%|\d+\s?%\s*(roz|rozana|har\s*din)\b", I),
+        re.compile(r"\b(crypto|trading|arbitrage)\s+(bot|app|platform)\b.{0,100}\b(earn|profit|returns?|deta|milta)\b|\b(made|earned|profit of)\s+(rs\.?\s?|₹\s?)?[\d,]+\s?k?\s+(last week|yesterday|this week|in a day|in \d+ days)\b.{0,80}\b(trading|crypto|platform|invest\w*)\b|\b(trading|crypto|platform)\b.{0,120}\b(made|earned)\s+(rs\.?\s?|₹\s?)?[\d,]+\s?k?\s+(last week|yesterday|this week|in a day)\b", I),
         re.compile(r"गारंटीड|पक्का मुनाफा|पैसा डबल|ગેરંટી|પૈસા ડબલ|ખાતરીપૂર્વક નફો"),
     ]),
     ("job_task", Strength.SOFT, [
@@ -150,6 +171,8 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\b(like|subscribe|rate|review)\b.{0,40}(youtube|videos?|hotels?|google maps|products?).{0,80}(earn|paid|pay|₹|rs\.?|\$)", I),
         re.compile(r"\b(like|subscribe|rate|review|rating)\b.{0,40}\b(karo|karke|kar ke|karein|kare)\b.{0,60}\b(paise|paisa|kamao|kamai|kamaye|earn)\b", I),
         re.compile(r"\b(daily|rozana|roz)\s*(rs\.?|₹)?\s?\d[\d,]*.{0,25}\b(kamao|kamai|kamaye|earn)\b|\bpart[- ]?time\b.{0,50}\b(kamao|kamai|income|earn)\b", I),
+        re.compile(r"\b(har|per|each|every)\s+(review|rating|like|video|task|share|subscribe)s?\b[^.\n]{0,25}?(?:₹|rs\.?\s?\d|\d+\s*(?:rs|rupaye|rupees|inr)\b)", I),
+        re.compile(r"\b(job|vacancy|vacancies|hiring|recruitment|shortlisted|interview|joining|visa|placement)\b.{0,120}\b(pay|deposit|send|jama)\b.{0,50}\b(fees?|charges?|security|registration|agent|processing)\b|\b(pay|deposit|send)\b.{0,60}\b(agent|visa|joining|interview|training|uniform|kit)\s+(fees?|charges?|deposit)\b", I),
         re.compile(r"घर बैठे.{0,40}(कमाएं|कमाओ|कमाई)|ઘરે બેઠા.{0,40}(કમાઓ|કમાણી)"),
         re.compile(r"(लाइक|रेटिंग|रिव्यू|सब्सक्राइब).{0,60}(कमाएं|कमाओ|कमाई|पैसे)|पार्ट\s?टाइम.{0,60}(कमा|₹|रुपये)|(रोज़|रोज|प्रतिदिन).{0,15}₹.{0,20}कमा"),
         re.compile(r"(લાઈક|રેટિંગ|રિવ્યૂ|સબ્સ્ક્રાઇબ).{0,60}(કમાઓ|કમાણી|પૈસા)|પાર્ટ\s?ટાઇમ.{0,60}(કમાઓ|₹|રૂપિયા)"),
@@ -160,7 +183,7 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
     ]),
     ("advance_fee", Strength.SOFT, [
         re.compile(r"\b(pay|payment of|deposit|send)\b.{0,25}(₹|rs\.?|\$|inr|cad|usd)\s?[\d,]+.{0,80}\b(to (release|claim|receive|avoid|verify|activate|unlock|process)|processing fee|registration fee|clearance|security deposit|refundable)", I),
-        re.compile(r"\b(processing|registration|clearance|activation|verification)\s+(fee|charge)\b", I),
+        re.compile(r"\b(processing|registration|clearance|activation|verification|agent|visa|joining|interview)\s+(fee|charge)\b", I),
     ]),
     ("family_emergency", Strength.SOFT, [
         re.compile(r"\b(hi|hey|hello)\s+(mom|mum|mummy|dad|papa|grandma|grandpa|nana|nani)\b.{0,160}(new number|lost my phone|broke my phone|phone (is )?broken|changed my number)", I | re.S),
@@ -171,10 +194,14 @@ _TEXT_RULES: list[tuple[str, Strength, list[re.Pattern[str]]]] = [
         re.compile(r"\.apk\b", I),
         re.compile(r"\b(install|download)\b.{0,30}\b(app|apk|application)\b.{0,50}(link|below|here|from|attached)", I),
     ]),
+    ("forward_chain", Strength.SOFT, [
+        re.compile(r"\b(share|forward|send)\b.{0,40}\b(\d+|five|ten|twenty)\s+(groups?|friends|contacts|people)\b.{0,50}\b(to (get|receive|claim|win|unlock|confirm|activate|register)|tabhi|milega)\b", I),
+        re.compile(r"\b(to (get|receive|claim|win|unlock|confirm|activate)|tabhi)\b.{0,40}\b(share|forward|send)\b.{0,40}\b(\d+|five|ten|twenty)\s+(groups?|friends|contacts|people)\b", I),
+    ]),
     ("urgency", Strength.WEAK, [
-        re.compile(r"\b(immediately|urgent(ly)?|right now|today only|last warning|final (notice|warning|reminder)|act now|asap|tonight|turant|jaldi|abhi|aaj hi)\b", I),
+        re.compile(r"\b(immediately|urgent(ly)?|right now|today only|last warning|final (notice|warning|reminder)|act now|asap|tonight|turant|jaldi|abhi|aaj hi|aaj raat|raat tak|kal tak)\b", I),
         re.compile(r"\bwithin\s+\d+\s*(hours?|hrs?|minutes?|mins?)\b", I),
-        re.compile(r"तुरंत|जल्दी|आज ही|अंतिम चेतावनी|आज रात"),
+        re.compile(r"तुरंत|जल्दी|आज ही|अंतिम चेतावनी|आज रात|त्वरित"),
         re.compile(r"તરત|તાત્કાલિક|આજે જ|છેલ્લી ચેતવણી|આજે રાત્રે"),
     ]),
 ]
@@ -193,7 +220,11 @@ _ASK_EN = re.compile(
     rf"\b(share|send|tell|provide|give|enter|confirm|verify|submit|reply with|forward|update)\b\W+(?:[\w']+\W+){{0,5}}?{_SECRET_EN}\b", I
 )
 _ASK_HINGLISH = re.compile(
-    r"\b(otp|pin|cvv|password)\b\W+(?:\w+\W+){0,3}?(batao|bataye|bataiye|bata do|bhejo|bheje|bhejiye|bhej do|share karo|share kare|share karein|dijiye|de do|daalein|daaliye|daalo|dalo|dalein|enter karo|enter karein|type karo)\b", I
+    r"\b(otp|pin|cvv|password)\b\W+(?:\w+\W+){0,3}?(batao|bataye|bataiye|bata do|bata dijiye|bata dijiyega|bata dena|bata de|bhejo|bheje|bhejiye|bhej do|bhej dijiye|bhej dena|share karo|share kare|share karein|share kar do|send karo|forward karo|dijiye|de do|dedo|daalein|daaliye|daalo|dalo|dalein|enter karo|enter karein|type karo)\b", I
+)
+# "Share the code you just received" (no OTP word at all)
+_ASK_CODE = re.compile(
+    r"\b(share|send|tell|read( out)?|give|forward)\b\W+(?:[\w']+\W+){0,3}?(code|digits)\b[^.!?\n]{0,25}?\b(received|got|sent|on your (phone|mobile)|you get)\b", I
 )
 _NEG_HINGLISH = re.compile(r"\b(mat|na|nahi|nahin|nhi|kabhi)\b", I)
 _ASK_HI = re.compile(r"(ओटीपी|पिन|पासवर्ड|सीवीवी).{0,30}(बताएं|बताइए|बताये|बताओ|भेजें|भेजिए|भेजो|साझा करें|शेयर करें|दर्ज करें)")
@@ -206,7 +237,8 @@ _SECRET_WORD = re.compile(r"\b(otp|pin|cvv|password|passcode|code)\b|ओटी�
 # "Share OTP 4521 with the delivery agent only on receipt" (Delhivery, Amazon,
 # Zomato, Swiggy). Only honoured when the message has no link in it.
 _DELIVERY_OTP_OK = re.compile(
-    r"^\W*(\d{3,8}\W+)?(only\s+)?(with|to)\s+(the\s+|our\s+)?(delivery|courier|rider)\s+(agent|partner|executive|boy|person|associate)"
+    r"^\W*(\d{3,8}\W+)?(only\s+)?(with|to)\s+(the\s+|our\s+)?(delivery|courier|rider|cab|ride|pickup)\s+(agent|partner|executive|boy|person|associate|driver|captain|rider)"
+    r"|^\W*(\d{3,8}\W+)?(only\s+)?(with|to)\s+(the\s+|your\s+|our\s+)?(driver|captain|pilot|technician|rider)\b"
     r"|^\W*(\d{3,8}\W+)?(delivery|courier)\s+(agent|partner|executive|boy)\s+ko\b", I)
 
 _TOLL_FREE_RE = re.compile(r"^(1?(800|833|844|855|866|877|888)\d{7}|1800\d{6,7})$")
@@ -220,7 +252,7 @@ def _sentence_around(text: str, start: int, end: int, delimiters: str) -> str:
 
 
 def _asks_for_secret(text: str) -> str | None:
-    for pattern in (_ASK_EN, _ASK_HINGLISH):
+    for pattern in (_ASK_EN, _ASK_HINGLISH, _ASK_CODE):
         for match in pattern.finditer(text):
             # "OTP kisi ko mat batao" is the bank's warning: the "don't" is inside the match.
             if pattern is _ASK_HINGLISH and _NEG_HINGLISH.search(match.group(0)):
@@ -259,6 +291,22 @@ def _brand_in_domain(link: Link) -> str | None:
     return None
 
 
+_GOV_SUFFIXES = ("gov.in", "nic.in", "gov.uk", "gov.au", "gov.sg", "govt.nz", "gc.ca", "canada.ca", "gov", "mil", "edu")
+
+
+def _fake_government_host(link: Link) -> bool:
+    """'itr-payout-gov.in', 'pan-link-gov.top': a name that says "gov" on an ordinary domain.
+
+    Governments use gov.in / nic.in, so a "gov" or "govt" label anywhere else is borrowed credibility.
+    """
+    if link.is_ip or link.host.endswith(tuple("." + s for s in _GOV_SUFFIXES)):
+        return False
+    name = link.domain[: -len(link.tld) - 1] if link.tld else link.domain  # "pan-link-gov" in pan-link-gov.in
+    if "-" not in name:
+        return False  # a lone word like govt.in is not a disguise, and often just text with a full stop in it
+    return any(p in ("gov", "govt", "govtindia", "sarkari") for p in re.split(r"[^a-z0-9]+", name))
+
+
 def link_signals(links: list[Link]) -> list[Signal]:
     from .lookalike import lookalike_of  # imported here: lookalike.py reads BRANDS
 
@@ -266,6 +314,8 @@ def link_signals(links: list[Link]) -> list[Signal]:
     for link in links:
         brand = _brand_in_domain(link)
         if brand:
+            signals.append(Signal("brand_lookalike_link", Strength.HARD, "rules", link.host))
+        if not brand and _fake_government_host(link):
             signals.append(Signal("brand_lookalike_link", Strength.HARD, "rules", link.host))
         imitated = None if link.is_ip else lookalike_of(link.domain)
         if imitated:
@@ -284,6 +334,7 @@ def link_signals(links: list[Link]) -> list[Signal]:
 def run_rules(text: str) -> list[Signal]:
     """Return every red flag the rules can find. Order: strongest first."""
     signals: list[Signal] = []
+    text = normalize(text)  # undo "K Y C", "0TP", "sbi dot com", zero-width characters, ...
 
     asked = _asks_for_secret(text)
     if asked:

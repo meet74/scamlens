@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from .normalize import normalize
+
 # Two-part public suffixes we need to know to find the registrable domain.
 _TWO_PART_SUFFIXES = {
     "co.in", "gov.in", "org.in", "net.in", "ac.in", "nic.in", "gc.ca",
@@ -70,7 +72,7 @@ def registrable_domain(host: str) -> str:
 def extract_links(text: str) -> list[Link]:
     links: list[Link] = []
     seen: set[str] = set()
-    for match in _URL_RE.finditer(refang(text)):
+    for match in _URL_RE.finditer(refang(normalize(text))):
         raw = match.group(1).rstrip(".,;:!?)]}'\"")
         if "@" in raw.split("/")[0] and "://" not in raw:
             continue  # an email address or UPI id, not a link

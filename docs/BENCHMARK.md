@@ -116,6 +116,20 @@ publish a headline number.
   family chat in each language. Several deliberately sit close to scams (an
   OTP in a delivery notice, "update KYC at your branch").
 
+`evals/benchmark/data/redteam_2026_11.jsonl` (source `redteam_synthetic`):
+70 scams and 50 legitimate messages written adversarially in November 2026
+(`--sources redteam_synthetic`). The scams are evasions (spaced "K Y C",
+`0TP`, `p@y`, "sbi-update dot com", URLs split over lines, Cyrillic look-alike
+letters, emoji, number words, typos, Hinglish, Devanagari mixed with Latin) and
+2026 patterns (task and review jobs, FASTag/e-challan/PM Surya Ghar lures,
+digital custody, boss gift vouchers, slow-burn "wrong number" openers). The
+legit half is deliberately close to the scams (OTP "to the driver", power-cut
+chat, an overdue-bill notice that says "may be disconnected", a Hinglish
+"accident, he is fine now" message). It was written before the rules were
+changed, then used to drive the fixes, so it is a regression set, not a fair
+test: a 25-message hold-out written afterwards and never tuned on scored
+21/25 (84%) before three small last patches.
+
 All phone numbers, account-like numbers and e-mail addresses in it are
 placeholders. A test fails if a raw 10-digit mobile number, a free-mail
 address or a 12+ digit run appears in the file.
@@ -255,6 +269,18 @@ Rules only, seed 13, same sampling caps.
 | 2026-11-17 | v0.4 baseline | 64.3% | 1.1% | 58.3% | 9% | 51.9% | 55.6% | 18.2% recall, 0.0% false alarm |
 | 2026-11-17 | + India rules | 76.5% | 0.0% | 58.3% | 81.8% | 70.4% | 72.2% | 18.2% recall, 0.0% false alarm |
 | 2026-11-17 | v0.6 (+ family impersonation) | 77.6% | 0.0% | 58.3% | 81.8% | — | 82.4% | unchanged |
+
+Rules only, seed 13, sources `synthetic_india uci_sms india_telecom_spam
+redteam_synthetic`. "Real" legit is UCI plus India telecom ham (4,211 messages).
+
+| Date | Version | Red-team recall (70) | Red-team false alarm (50) | synthetic_india recall / false alarm | UCI legit likely / any flag (3,000) | Telecom legit likely / any flag (1,211) | evals/messages.jsonl |
+|---|---|---|---|---|---|---|---|
+| 2026-11-22 | before red-team fixes | 40/70 = 57.1% (23 likely) | 1/50 = 2.0% (3 any flag) | 76/98 = 77.6% / 0/89 | 2 / 6 | 0 / 12 | 22/24 flagged, 0/24 false alarms |
+| 2026-11-22 | + normalisation step, red-team rules | 70/70 = 100% (50 likely) | 0/50 = 0.0% (1 any flag: overdue-bill notice) | 82/98 = 83.7% / 0/89 | 2 / 6 | 0 / 12 | unchanged |
+
+Red-team by language, before to after (flagged scams): en 29 to 45 of 45,
+Hinglish 6 to 18 of 18, Hindi 4 to 4 of 4, Gujarati 1 to 2 of 2, Marathi 0 to 1
+of 1. The 100% is in-sample; the untuned hold-out is the better guide (84%).
 
 The synthetic set was written by the same team as the rules, so treat it as a
 regression check, not a headline. "All real data" is dominated by Western

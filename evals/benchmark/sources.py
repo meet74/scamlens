@@ -56,6 +56,22 @@ def load_synthetic_india(data_dir: Path, cache_dir: Path) -> Iterator[dict]:
             yield rec
 
 
+def load_redteam(data_dir: Path, cache_dir: Path) -> Iterator[dict]:
+    """Adversarial hand-written set (evasions, 2026 patterns, near-miss legit). Synthetic."""
+    path = data_dir / "redteam_2026_11.jsonl"
+    for line in _read_text(path).splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        rec = make_record(
+            row["source"], row["text"], row["label"],
+            category=row.get("category"), language=row.get("language"),
+            label_method="hand_written",
+        )
+        if rec:
+            yield rec
+
+
 # ----------------------------------------------------------------- UCI SMS
 
 def load_uci_sms(data_dir: Path, cache_dir: Path) -> Iterator[dict]:
@@ -155,6 +171,8 @@ SOURCES: dict[str, Source] = {
     for s in (
         Source("synthetic_india", load_synthetic_india, True, True, "MIT (this repo; hand-written)",
                "Hand-curated Indian scam and legitimate messages, English/Hinglish/Hindi/Gujarati/others."),
+        Source("redteam_synthetic", load_redteam, True, True, "MIT (this repo; hand-written)",
+               "Red-team set (Nov 2026): 70 scams with evasions and 50 near-miss legit, en/Hinglish/Hindi/Gujarati/Marathi."),
         Source("uci_sms", load_uci_sms, False, False, "CC BY 4.0",
                "UCI SMS Spam Collection: 5,574 English SMS (UK/Singapore, ~2012)."),
         Source("india_telecom_spam", load_india_telecom, False, False, "MIT",
@@ -198,6 +216,7 @@ def load_source(
 def available_sources(data_dir: Path = DATA_DIR, cache_dir: Path = CACHE_DIR) -> list[str]:
     files = {
         "synthetic_india": data_dir / "india_synthetic.jsonl",
+        "redteam_synthetic": data_dir / "redteam_2026_11.jsonl",
         "uci_sms": cache_dir / "uci_sms.tsv",
         "india_telecom_spam": cache_dir / "india_spam_ham.csv",
         "smishtank": cache_dir / "smishtank_messages.csv",

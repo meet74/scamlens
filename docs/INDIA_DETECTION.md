@@ -166,3 +166,37 @@ email advice sections reuse the same text, so they pick all of this up.
   scam" 0/24. The eval set has few India-specific messages, so the India
   results above come from `tests/test_india.py` (35 scam wordings and 33
   genuine messages).
+
+## Evasion handling (red-team pass, 2026-11-22)
+
+`scamguard/normalize.py` runs before the rules and before link extraction, so
+every rule sees the message the way a person reads it:
+
+* zero-width, bidi-override (RTL) and C0/C1 control characters are removed;
+* fullwidth and maths-bold letters are folded (NFKC, but never on Indic
+  scripts, where it would split letters the rule patterns expect whole);
+* Cyrillic and Greek look-alikes inside a Latin word become Latin (`SВI`);
+* spaced or dotted letters are joined (`K Y C`, `K.Y.C`, `d i g i t a l a r r e s t`);
+* leet words are decoded only when the result is a known word (`0TP`, `p@y`,
+  `acc0unt`), and a short list of typos is fixed (`acount`, `blok`, `adhar`);
+  flight codes, `6E`, `4G`, UPI ids and domain labels are left alone;
+* `sbi-update dot com`, `www dot x dot in` and URLs broken over lines are put
+  back together.
+
+New or widened signals from the same pass: `forward_chain` (SOFT: "share with
+10 groups to get it"), `brand_lookalike_link` for a "gov" label on an ordinary
+domain (`pan-link-gov.in`, never `gov.in`/`nic.in`) and for parivahan, PM Surya
+Ghar, DigiLocker, LIC, Jio, HDFC/ICICI/OnlineSBI names, voucher scratch-and-send
+(boss scam), "Any Desk", "share the code you received", "do not disconnect
+this call" beside an agency word, job fees (visa/agent/joining), review and
+task-deposit wording, loan-app and adult-site extortion in Hinglish, Marathi
+electricity cut-off, and family wording ("new WhatsApp, old one got hacked",
+"friend's number"). A family emergency message that says the person is fine now
+or that the bill is paid is no longer a plea.
+
+Known gaps left open: number words ("one two three four") are not turned into
+digits; a bare "wrong number, anyway I trade crypto" opener with no pitch yet;
+an overdue electricity bill that says "may be disconnected" is still
+SUSPICIOUS (real utilities write exactly that); fake utility domains without a
+known brand name (`tsspdcl-bill-pay.in`) only get SUSPICIOUS from the threat
+wording.
