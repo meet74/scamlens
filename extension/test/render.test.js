@@ -139,3 +139,11 @@ test("manifest: minimal permissions and strict CSP", () => {
   assert.doesNotMatch(m.content_security_policy.extension_pages, /unsafe|https?:/);
   for (const h of m.host_permissions) assert.match(h, /mail\.google\.com|outlook\.|127\.0\.0\.1/);
 });
+
+test("banner CSS resets inherited page styles (page rules like `* { letter-spacing }` hit the host)", async () => {
+  const { BANNER_CSS } = await import("../src/render.js");
+  // Page rules beat a plain :host rule, so the host reset must be !important
+  // (inner-context !important wins), and the box resets inherited properties.
+  assert.match(BANNER_CSS, /:host\s*{[^}]*all:\s*initial\s*!important/);
+  assert.match(BANNER_CSS, /\.fg\s*{\s*all:\s*initial/);
+});

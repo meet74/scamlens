@@ -5,8 +5,8 @@
 import { VERDICTS, NO_GUARANTEE, UI, errorText } from "./messages.js";
 
 export const BANNER_CSS = `
-:host { all: initial; display: block; }
-.fg { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b1b1b;
+:host { all: initial !important; display: block !important; }
+.fg { all: initial; display: block; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b1b1b;
   border: 1px solid; border-left-width: 6px; border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: #fff;
   box-sizing: border-box; max-width: 720px; }
 .fg.red { border-color: #c62828; background: #fdecea; }

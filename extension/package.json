@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "test:e2e": "node e2e/run.mjs"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"

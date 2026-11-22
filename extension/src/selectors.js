@@ -66,6 +66,7 @@ export const OUTLOOK = {
   // The message body. Outlook labels it for screen readers.
   body: [
     "#UniqueMessageBody",
+    "[id^='UniqueMessageBody']", // real Outlook adds a suffix: UniqueMessageBody_1
     "[aria-label='Message body']",
     "[role='document'][aria-label*='essage']",
     "div[class*='rps_']", // Outlook wraps rendered mail in rps_xxxx classes

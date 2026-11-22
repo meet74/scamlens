@@ -13,3 +13,4 @@ dist/
 # benchmark: fetched data and results are never committed
 evals/benchmark/_cache/
 evals/benchmark/results/
+extension/e2e/screenshots/
