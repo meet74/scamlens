@@ -14,6 +14,7 @@ Nothing in this file knows about Telegram or WhatsApp.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import time
@@ -24,7 +25,7 @@ from .countries import COUNTRIES, country_from_phone, lookup, parse_country
 from .decision import decide
 from .extract import extract_links
 from .followup import Sessions, buttons, follow_up_text
-from .images import decode_qr, pdf_qr_codes, pdf_text
+from .images import decode_qr, pdf_inspect_async
 from .media.audio import MAX_AUDIO_BYTES, NoTranscriber, Transcriber, Transcript, default_transcriber
 from .media.video import TOO_LARGE, TOO_LONG, analyze_video
 from .models import AIJudgement, CheckResult, ImageReading, IncomingMessage, Reply, Signal, Strength, Verdict
@@ -45,6 +46,7 @@ AI_IMAGE_WEAK = 0.5  # from here up to the SOFT line: WEAK signal
 NOTE_VIDEO_TOO_LONG = "video too long"
 NOTE_VIDEO_TOO_LARGE = "video too large"
 NOTE_VIDEO_UNREADABLE = "couldn't read video"
+NOTE_PDF_UNREADABLE = "couldn't read PDF"
 NOTE_AUDIO_TOO_LARGE = "audio too large"
 NOTE_NO_TRANSCRIPT = "couldn't transcribe"
 GREETINGS = {
@@ -81,7 +83,7 @@ async def check_message(
     judgement = None
     ai_missing = False
     if msg.image:
-        qr_codes = decode_qr(msg.image)
+        qr_codes = await asyncio.to_thread(decode_qr, msg.image)  # off the event loop: big images take a while
         reading = await ai.judge_image(msg.image, caption)
         if reading is not None:
             image_text, judgement = reading.text, reading.judgement
@@ -99,8 +101,12 @@ async def check_message(
     pdf_words = ""
     pdf = pdf or msg.document  # a document sent by a channel is treated as a PDF
     if pdf:
-        qr_codes = list(dict.fromkeys([*qr_codes, *pdf_qr_codes(pdf)]))[:6]
-        pdf_words = pdf_text(pdf)
+        reading_pdf = await pdf_inspect_async(pdf)  # isolated, memory-limited worker process
+        pdf_words = reading_pdf.text
+        qr_codes = list(dict.fromkeys([*qr_codes, *reading_pdf.qr]))[:6]
+        if not reading_pdf.ok:  # the worker died or timed out: say so rather than pretend the PDF was read
+            media_notes.append(NOTE_PDF_UNREADABLE)
+            media_missing = True
         checked.append("PDF")
         if qr_codes and "qr" not in checked:
             checked.append("qr")
@@ -125,7 +131,7 @@ async def check_message(
         else:
             checked.append("video")
             for frame in parts.frames:
-                qr_codes = list(dict.fromkeys([*qr_codes, *decode_qr(frame)]))[:6]
+                qr_codes = list(dict.fromkeys([*qr_codes, *await asyncio.to_thread(decode_qr, frame)]))[:6]
             if qr_codes and "qr" not in checked:
                 checked.append("qr")
             video_text, judgement, ai_generated, ai_generated_reason, frame_read, frames_failed = (

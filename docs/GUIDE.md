@@ -155,7 +155,7 @@ is a rule of thumb for where to start.
 | `lookalike.py` | `lookalike_of()` catches `rnicrosoft.com` and `paypa1.com` by comparing "skeletons". | catch more fake domains, or stop a false alarm on a real one. |
 | `reputation.py` | Optional lookups: Google Safe Browsing and domain age (RDAP). `NoReputation` is the do-nothing version. | change the link reputation checks. |
 | `unmask.py` | `LinkUnmasker` follows a short link's redirects, only on known shorteners, never to the destination. | change how short links are expanded. |
-| `images.py` | Reads QR codes from images and PDFs locally with OpenCV; extracts PDF text. | change QR or PDF handling. |
+| `images.py` | Reads QR codes from images and PDFs locally with OpenCV; extracts PDF text. Images over 25 MP are refused from the header; PDFs are read by `pdf_worker.py`, a memory- and CPU-limited child process. | change QR or PDF handling. |
 | `ai_judge.py` | The Claude judge (`ClaudeJudge`), the daily budget cap (`BudgetedJudge`), the off-switch (`NoAIJudge`), and output validation (`parse_judgement`). | change the AI prompt, model or limits. |
 | `reply.py` | `compose_reply()`, `detect_language()`, and all the English/Hindi/Gujarati wording for flags and service messages. | change what the person reads, or add a language string. |
 | `followup.py` | The three follow-up answers ("What should I do?", "I clicked or paid", "How to report") and the one-hour `Sessions` memory. | change the advice after a warning. |

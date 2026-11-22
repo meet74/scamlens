@@ -106,7 +106,7 @@ _PAY_TO_RECEIVE = [
         r"\b(processing|registration|release|clearance|gst|tax|insurance|activation|verification)\s*(fee|charges?|shulk|tax)\b[^.!?\n]{0,50}?"
         r"\b(bhej\w*|jama|pay\s+karo|pay\s+karein|transfer\s+karo|de\s?do|deposit\s+karo)\b", I),
     re.compile(r"(इनाम|लॉटरी|रिफंड|लोन)[^।.!?\n]{0,60}?(प्रोसेसिंग|रजिस्ट्रेशन|क्लियरेंस|टैक्स|जीएसटी)\s*(फीस|शुल्क)?[^।.!?\n]{0,40}?(भेजें|जमा करें|भरें|भेजिए)"),
-    re.compile(r"(ઇનામ|લોટરી|રિફંડ|લોન)[^.!?\n]{0,60}?(પ્રોસેસિંગ|રજિસ્ટ્રેશન|ક્લિયરન્સ|ટેક્સ|જીએસટી)\s*(ફી)?[^.!?\n]{0,40}?(મોકલો|જમા કરો|ભરો)"),
+    re.compile(r"(ઇનામ|લોટરી|રિફંડ|લોન|લકી ડ્રો|જીત)[^.!?\n]{0,80}?(પ્રોસેસિંગ|રજિસ્ટ્રેશન|રજીસ્ટ્રેશન|ક્લિયરન્સ|ટેક્સ|જીએસટી)\s*(ફી)?[^.!?\n]{0,40}?(મોકલો|જમા કરો|ભરો)"),
 ]
 # The Hinglish "<fee> bhejein" form needs a prize/refund/loan word around it.
 _PRIZE_CONTEXT = re.compile(r"\b(jeet\w*|inaam|lottery|kbc|lucky draw|prize|loan|refund|claim|winner)\b", I)
@@ -137,7 +137,7 @@ _AGENCY_CASE = r"(case|investigation|warrant|laundering|illegal|aadhaar|parcel|s
 _AGENCY = [
     re.compile(r"\b(this is|i am|i'm|calling from|speaking from|hum|main|mai)\b[^.!?\n]{0,40}?\b" + _AGENCY_ALL + r"\b[^\n]{0,150}?\b" + _AGENCY_CASE + r"\b", I),
     re.compile(r"\b" + _AGENCY_STRICT + r"\s+(officer|inspector|official|department|cell|desk|branch)\b", I),
-    re.compile(r"\b" + _AGENCY_ALL + r"\s+(se|ki taraf se|ke officer)\s+(bol|baat|call)", I),
+    re.compile(r"\b" + _AGENCY_ALL + r"\s+(se|ki taraf se|ke officer|ka officer|ke adhikari)\s+(bol|baat|call|line|aayega|aayegi|aayenge)", I),
     re.compile(r"(सीबीआई|ईडी|एनसीबी|ट्राई|क्राइम ब्रांच|साइबर क्राइम|साइबर सेल|नारकोटिक्स|कस्टम)\s*(के\s*)?(अधिकारी|ऑफिसर|विभाग|से बोल|बोल रहा|बोल रही)"),
     re.compile(r"(मैं|मै|हम)[^।.!?\n]{0,30}?(सीबीआई|ईडी|एनसीबी|ट्राई|क्राइम ब्रांच|साइबर क्राइम|साइबर सेल|नारकोटिक्स|कस्टम)"),
     re.compile(r"(સીબીઆઈ|ઈડી|ટ્રાઈ|ક્રાઈમ બ્રાન્ચ|સાયબર ક્રાઈમ|નાર્કોટિક્સ|કસ્ટમ)\s*(ના\s*)?(અધિકારી|ઓફિસર|વિભાગ|માંથી બોલ|બોલું છું)"),
@@ -159,13 +159,15 @@ _DRUGS = re.compile(
 #    unlock the next task or withdraw the commission.
 # --------------------------------------------------------------------------
 _TASK = re.compile(
-    r"\b(complete|finish|do)\s+(the\s+|these\s+|your\s+|\d+\s+|more\s+|daily\s+)*tasks?\b|\btask\s+(order|package|balance|complete|pura)\b|\bnext task\b|\bmerchant account\b|टास्क|ટાસ્ક", I)
+    r"\b(complete|finish|do)\s+(the\s+|these\s+|your\s+|\d+\s+|more\s+|daily\s+)*tasks?\b|\btask\s+(order|package|balance|complete|pura)\b|\bnext task\b|\bmerchant (account|tasks?)\b|\bprepaid tasks?\b|\bunlock\b.{0,25}\btasks?\b|टास्क|ટાસ્ક", I)
 _DEPOSIT = re.compile(
     r"\b(deposit|top[- ]?up|recharge|invest|prepay|advance)\b|\b(deposit|jama|recharge|top ?up|invest)\s*(karo|karein|kare|kijiye|karna)\b"
     r"|डिपॉज़िट|डिपॉजिट|जमा|रिचार्ज|ડિપોઝિટ|જમા|રિચાર્જ", I)
 _UNLOCK = re.compile(
     r"\b(unlock|withdraw(al)?|release|commission|cash ?out|upgrade)\b|निकाल|कमीशन|अनलॉक|કમિશન|ઉપાડ|અનલૉક", I)
-_AMOUNT = re.compile(r"(₹|\brs\.?\s?|\binr\s?|\busdt\s?)\d|\d\s?(₹|rs\b|rupees?|rupaye|usdt)", I)
+_AMOUNT = re.compile(
+    r"(₹|\brs\.?\s?|\binr\s?|\busdt\s?)\d|\d\s?(₹|rs\b|rupees?|rupaye|usdt)"
+    r"|\b(deposit|jama|recharge|top ?up|invest|prepay|advance)\b\W+(?:\w+\W+){0,2}?\d{3,6}\b|\b\d{3,6}\W+(?:\w+\W+){0,1}?(deposit|jama|recharge|top ?up)\b", I)
 
 # --------------------------------------------------------------------------
 # 8. Extortion: "pay or I send your video / photos / contacts list to your
@@ -176,19 +178,19 @@ _AMOUNT = re.compile(r"(₹|\brs\.?\s?|\binr\s?|\busdt\s?)\d|\d\s?(₹|rs\b|rupe
 # --------------------------------------------------------------------------
 _THREAT_VERB = re.compile(
     r"\b(will|gonna|shall)\s+(send|share|post|upload|leak|forward|circulate|publish|expose|make\b[^.!?\n]{0,20}\bviral)\b|\bsend it to\b"
-    r"|\bviral\s+kar|\bleak\s+kar|\bbhej\s*(dunga|dungi|denge|dege)\b|\bbhejenge\b|\bbadnam\b"
+    r"|\b(goes|go|going)\s+viral\b|\bviral\s+kar|\bleak\s+kar|\bbhej\s*(dunga|dungi|denge|dege)\b|\bbhejenge\b|\bbadnam\b"
     r"|वायरल\s*कर|भेज\s*(दूंगा|दूँगा|देंगे|दूंगी)|બદનામ|વાયરલ\s*કર|મોકલી\s*(દઈશ|દેશું)", I)
 _PRIVATE_OBJECT = re.compile(
-    r"\b(your|tumhari|tumhare|aapki|aapke|teri|tera)\s+(private\s+|intimate\s+|nude\s+|morphed\s+|personal\s+|obscene\s+|objectionable\s+|recorded\s+)?"
+    r"\b(your|tumhari|tumhare|aapki|aapke|teri|tera)\s+(profile\s+|private\s+|intimate\s+|nude\s+|morphed\s+|personal\s+|obscene\s+|objectionable\s+|recorded\s+)?"
     r"(videos?|photos?|pictures?|pics?|images?|chats?|recording|screenshots?|contact(s| list)?)\b"
-    r"|\b(morphed|nude|intimate|obscene)\b|\b(video|photos?)\s+(recorded|mere paas)\b|\bi\s+(have|recorded|captured)\s+your\b"
+    r"|\b(morph(ed)?|nude|intimate|obscene|adult\s+(site|video|website|portal))\b|\b(video|photos?)\s+(recorded|mere paas)\b|\bi\s+(have|recorded|captured)\s+your\b"
     r"|(आपका|तुम्हारा|तेरा|आपकी|तुम्हारी)\s*(वीडियो|फोटो|तस्वीर)|(તમારો|તારો|તમારા|તારા)\s*(વીડિયો|ફોટો)", I)
-_COERCIVE_OBJECT = re.compile(r"\b(morphed|nude|intimate|obscene|objectionable|private (video|photos?)|video recorded|video mere paas)\b|नग्न|અશ્લીલ", I)
+_COERCIVE_OBJECT = re.compile(r"\b(morph(ed)?|adult\s+(site|video|website)|nude|intimate|obscene|objectionable|private (video|photos?)|video recorded|video mere paas)\b|नग्न|અશ્લીલ", I)
 _AUDIENCE = re.compile(
     r"\b(contacts?|family|friends|relatives|colleagues|everyone|facebook|instagram|whatsapp|social media|youtube|sabko|sab\s+ko|rishtedar\w*|parivaar)\b"
     r"|परिवार|रिश्तेदार|दोस्त|सबको|કુટુંબ|પરિવાર|મિત્ર|સગા", I)
-_IF_YOU = re.compile(r"\b(if you|unless|otherwise|or else|warna|varna|nahi\s+to|nahin\s+to|agar\b[^.!?\n]{0,30}\b(nahi|nahin))\b|वरना|नहीं तो|નહીંતર|નહિતર", I)
-_PAY_WORD = re.compile(r"\b(pay|payment|rs\.?\s?\d|rupees?|rupaye|paisa|paise|bitcoin|transfer|usdt)\b|₹|पैसे|रुपये|પૈસા|રૂપિયા", I)
+_IF_YOU = re.compile(r"\b(if you|unless|otherwise|or else|or\s+(it|i|we|they)\b|warna|varna|nahi\s+to|nahin\s+to|agar\b[^.!?\n]{0,30}\b(nahi|nahin)|nahi\s+(aaya|diya|bheja|kiya|chukaya)\b[^.!?\n]{0,15}\bto)\b|वरना|नहीं तो|નહીંતર|નહિતર", I)
+_PAY_WORD = re.compile(r"\b(pay|payment|rs\.?\s?\d|rupees?|rupaye|paisa|paise|bitcoin|transfer|usdt|chukaya|chukao|repay|bhejo|\d{3,6})\b|₹|पैसे|रुपये|પૈસા|રૂપિયા", I)
 
 # --------------------------------------------------------------------------
 # 9. Fake customer-care number: "customer care" plus an ordinary mobile
@@ -207,7 +209,7 @@ _INDIAN_MOBILE = re.compile(r"^(91|0)?[6-9]\d{9}$")
 _WRONG_TRANSFER = [
     re.compile(r"\b(mistakenly|by mistake|wrongly|accidentally|wrong (upi )?(transfer|number|account))\b[^.!?\n]{0,80}?\b(sent|transferred|credited|paid|gone|went)\b[^\n]{0,120}?\b(return|send (it )?back|refund|give back|resend|wapas|vapas|revert)\b", I),
     re.compile(r"\b(sent|transferred|paid)\b[^.!?\n]{0,60}?\b(by mistake|mistakenly|wrong number)\b[^\n]{0,120}?\b(return|send (it )?back|refund|give back|resend|wapas|vapas|revert)\b", I),
-    re.compile(r"\bgalti\s+se\b[^\n]{0,100}?\b(chale gaye|chali gayi|bhej diye|bhej diya|transfer ho gaye|aa gaye|gaye hain)\b[^\n]{0,120}?\b(wapas|vapas|return|lauta|laut)", I),
+    re.compile(r"\bgalti\s+se\b[^\n]{0,100}?\b(chale gaye|chali gayi|chala gaya|chala gya|chale gye|bhej diye|bhej diya|transfer ho gaye|aa gaye|aa gaya|gaye hain)\b[^\n]{0,120}?\b(wapas|vapas|return|lauta|laut)", I),
     re.compile(r"गलती से[^\n]{0,100}?(चले गए|भेज दिए|भेज दिया|ट्रांसफर)[^\n]{0,120}?(वापस|लौटा)"),
     re.compile(r"ભૂલથી[^\n]{0,100}?(મોકલાઈ|જમા|ટ્રાન્સફર|ગયા)[^\n]{0,120}?(પાછા|પરત)"),
 ]
@@ -240,8 +242,8 @@ def _vpa_looks_official(local: str) -> bool:
 _NOT_INDIC = r"(?<![ऀ-ॿ઀-૿])"
 _NOT_INDIC_AFTER = r"(?![ऀ-ॿ઀-૿])"
 _NEW_NUMBER = re.compile(
-    r"\bnew\s+(phone\s+)?(number|no\.?|num)\b|\b(changed|changing|change)\s+(my\s+)?(phone\s+)?(number|no\.?)\b|\bnumber\s+(change|badal|badla)\w*\b"
-    r"|\b(lost|broke|broken|dropped|cracked|stolen|damaged)\s+(my\s+)?(old\s+)?(phone|mobile)\b|\b(phone|mobile)\s+(is\s+|got\s+|has\s+)?(lost|broken|broke|stolen|damaged|not working|dead)\b"
+    r"\bnew\s+(phone\s+)?(number|no\.?|num)\b|\bnew\s+(whatsapp|account|sim)\b|\b(old|my)\s+(whatsapp|account|number|phone)\s+(got\s+|was\s+|is\s+)?(hacked|blocked|banned|stolen|lost)\b|\b(changed|changing|change)\s+(my\s+)?(phone\s+)?(number|no\.?)\b|\bnumber\s+(change|badal|badla)\w*\b"
+    r"|\b(lost|broke|broken|dropped|cracked|stolen|damaged)\s+(my\s+)?(old\s+)?(phone|mobile)\b|\b(phone|mobile)\s+(is\s+|got\s+|has\s+)?(lost|broken|broke|stolen|damaged|not working|dead|fell|dropped)\b|\b(using|on)\s+(a\s+|my\s+)?(friend|friends|friend's|someone's|colleague's)\s+(number|phone|mobile)\b"
     r"|\bnaya\s+(phone\s+)?(number|no\.?|num)\b|\bnaye\s+number\b|\bnumber\s+badal\w*\b|\b(phone|mobile)\s+(toot|tut|kho|gum|kharab|chori|kharaab)\w*\b"
     r"|\b(mera|meri|mere)\s+(phone|mobile)\s+(kho|toot|tut|gum|kharab|chori)\w*\b|\bphone\s+(gir|gira)\s+(gaya|gya)\b|\bold\s+number\s+(band|not working|nahi)\b"
     r"|नया\s*(फोन\s*)?(नंबर|नम्बर)|नये\s*नंबर|नंबर\s*बदल|(फोन|मोबाइल)\s*(टूट|खो|खराब|चोरी|गुम)"
@@ -266,6 +268,7 @@ _MONEY_NOUN = re.compile(
 )
 _REQUEST = re.compile(
     r"\b(send|transfer|pay|give|lend|need|want|bhej\w*|bhejo|bhejna|de\s+do|dedo|dena|de\s+dena|chahiye|chahie|jama|dal\s+do|daal\s+do)\b"
+    r"|\b(phonepe|gpay|paytm|upi|google\s*pay|bhim)\s+(kar|karo|kardo|kar\s+do|kar\s+dena|karna)\b"
     r"|भेज|चाहिए|चाहिये|दे\s*दो|दे\s*दें|ट्रांसफर|डाल\s*दो|जमा"
     r"|મોકલ|જોઈએ|આપો|આપ\s*ને|ટ્રાન્સફર|નાખો",
     I,
@@ -286,6 +289,11 @@ _DISTRESS = re.compile(
     r"|પોલીસ\s*(સ્ટેશન|કસ્ટડી)|પોલીસ|ધરપકડ|હોસ્પિટલ|અકસ્માત|એક્સિડન્ટ",
     I,
 )
+_FAVOUR = re.compile(r"\bfavou?r\b|\bek\s+(kaam|help)\b|\bhelp\s+chahiye\b")
+# "Rahul's accident was yesterday, he is fine now, the hospital bill is paid": news, not a plea.
+_REASSURE = re.compile(
+    r"\b(he|she|they|everyone|sab|woh|wo|ab)\s+(is\s+|are\s+|hai\s+|hain\s+)?(fine|theek|thik|safe|stable|ok|okay)\b|\bfine\s+now\b|\bdischarge[d]?\b"
+    r"|\b(paid)\b|\b(pay|payment)\s+ho\s+(gaya|gayi)\b", I)
 _MAX_IMPERSONATION_CHARS = 800  # these are short chat messages; long emails are not this scam
 
 
@@ -299,13 +307,13 @@ def _family_impersonation(text: str) -> tuple[Strength, str] | None:
     asks_urgent_help = bool(_URGENT_HELP.search(text) and _HELP_ASK.search(text))
     new_number = _NEW_NUMBER.search(text)
     if new_number:
-        if asks_money or asks_urgent_help:
+        if asks_money or asks_urgent_help or _FAVOUR.search(text):
             return Strength.SOFT, new_number.group(0)
         return Strength.WEAK, new_number.group(0)
     # No "new number" line, but a family word in distress (police station,
     # accident, hospital) and a money demand: the voice-clone emergency scam.
     distress = _DISTRESS.search(text)
-    if distress and asks_money:
+    if distress and asks_money and not _REASSURE.search(text):
         return Strength.SOFT, distress.group(0)
     return None
 
