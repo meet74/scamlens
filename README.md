@@ -2,7 +2,7 @@
 
 A scam checker for families: paste a message, screenshot or link and get a plain-language verdict and next steps, on the web, by email, or in chat.
 
-[![CI](https://github.com/OWNER/family-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/family-guard/actions/workflows/ci.yml)
+[![CI](https://github.com/meet74/scamlens/actions/workflows/ci.yml/badge.svg)](https://github.com/meet74/scamlens/actions/workflows/ci.yml)
 
 **Quick start**
 
