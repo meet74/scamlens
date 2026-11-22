@@ -607,7 +607,7 @@ async def test_x4_unknown_button_id_gets_a_polite_answer(env, client):
 async def test_x5_unsigned_huge_body_is_refused(env, client):
     r = await client.post(f"{env.url}/webhook", content=b"x" * (8 * 1024 * 1024),
                           headers={"Content-Type": "application/json", "X-Hub-Signature-256": "sha256=" + "0" * 64})
-    assert r.status_code in (401, 413)
+    assert r.status_code == 413  # refused by size before the signature is even checked
     assert (await client.get(f"{env.url}/health")).json() == {"ok": True}
 
 

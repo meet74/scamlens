@@ -43,6 +43,8 @@ from ..envfile import load as load_env
 
 log = logging.getLogger(__name__)
 
+MAX_WEBHOOK_BYTES = 1_000_000  # Meta webhook bodies are small JSON
+
 WHATSAPP_MAX_BODY = 4096
 WHATSAPP_MAX_BUTTON_BODY = 1024  # interactive messages allow less text
 
@@ -363,7 +365,18 @@ def create_app(
 
     @app.post("/webhook")
     async def receive(request: Request, background: BackgroundTasks) -> dict:
-        raw = await request.body()
+        # Meta's webhook bodies are small JSON (media arrives by id, not inline).
+        # Read at most 1 MB so an unsigned flood can't eat memory.
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_WEBHOOK_BYTES:
+            raise HTTPException(status_code=413, detail="too large")
+        chunks, size = [], 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_WEBHOOK_BYTES:
+                raise HTTPException(status_code=413, detail="too large")
+            chunks.append(chunk)
+        raw = b"".join(chunks)
         if not signature_is_valid(settings.app_secret, raw, request.headers.get("X-Hub-Signature-256")):
             raise HTTPException(status_code=401, detail="bad signature")
         try:
