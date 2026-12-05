@@ -63,12 +63,39 @@ Smishtank's destination-number column is never read.
 | UCI / India telecom `ham` | legit | Chat and personal texts; the India set contains no bank notices |
 | UCI / India telecom `spam` | scam if `scam_intent()` matches, otherwise spam | `scam_intent` is a keyword filter (KYC, account-blocked, prize+claim, share OTP, customs fee, work-from-home, ...). Written independently of the rules, but it is still a heuristic. Tagged `keyword_filter` |
 | Smishtank (all rows are phishing reports) | scam, except rows that look like casino/marketing promos (spam) | Tagged `source_phishing_report`. Noisy: some confirmed "phishing" is crypto-login spam |
-| Mendeley `smishing` | scam | not fetched |
-| Mendeley `spam` | spam | not fetched |
+| Mendeley `smishing` (Munoz and Islam) | scam | planned mapping, not fetched (download blocked from sandbox) |
+| Mendeley `ham` / `spam` (Munoz and Islam) | legit / spam (unscored) | planned mapping, not fetched |
 | Synthetic / LLM sets `scam`, `ham`/`safe` | scam, legit | |
 
 To leave out heuristic labels, read the `by_label_method` table: the
 "Excluding heuristic (keyword_filter)" line is computed for you.
+
+### Mendeley balanced spam and smishing set (not added, 2026-12-04)
+
+Download blocked from sandbox: `data.mendeley.com` is refused by the agent
+proxy, so the file was not fetched and no loader was added.
+
+- Page: https://data.mendeley.com/datasets/vmg875v4xs (version 1, 4 July 2025,
+  DOI 10.17632/vmg875v4xs.1)
+- File: `Dataset_10191.csv` (1.31 MB; columns LABEL, TEXT, URL, EMAIL, PHONE),
+  https://data.mendeley.com/public-files/datasets/vmg875v4xs/files/f167b0a7-c411-45d4-9cbc-ee06c3b42753/file_downloaded
+- Size and labels: 10,191 messages, 3,397 each of ham, spam, smishing
+- Licence: CC BY 4.0
+- Citation: Munoz, Miriam; Islam, Muhammad (2025), "A Balanced Dataset for Spam
+  and Smishing Detection using Large Language Models (LLMs)", Mendeley Data, V1,
+  doi: 10.17632/vmg875v4xs.1
+- Caveat: the description says an LLM was trained on the Mishra and Soni (2022)
+  set to create it, so it is at least partly machine-generated. If added, mark
+  it `synthetic=True`.
+- Planned mapping: smishing to scam, ham to legit, spam to spam (unscored).
+
+### junioralive Indian SMS set (already a source)
+
+`india_telecom_spam` already loads `junioralive/india-spam-sms-classification`
+(`dataset/spam_ham_india.csv`). Its LICENSE file was re-checked on 2026-12-04
+and is the MIT licence (Copyright 2024 JuniorAlive). Labels are only ham/spam,
+so spam maps to spam (unscored), or to scam when `scam_intent()` matches, and
+ham to legit. Nothing new was added.
 
 ## Candidate datasets
 
@@ -285,3 +312,34 @@ of 1. The 100% is in-sample; the untuned hold-out is the better guide (84%).
 The synthetic set was written by the same team as the rules, so treat it as a
 regression check, not a headline. "All real data" is dominated by Western
 smishing (Smishtank), which is out of scope for an India-first product.
+
+## Results 2026-12-04
+
+Rules only (`scamguard` rules, no AI review, no network), seed 13, default
+caps. Sources present: `synthetic_india`, `redteam_synthetic`, `uci_sms`,
+`india_telecom_spam`, `smishtank`. The Mendeley set could not be fetched, so
+these numbers cover no new data; they are a fresh run of the existing sources.
+6,469 records (1,219 scam, 4,350 legit, 900 spam unscored).
+
+Headline: scam recall 343/1,219 = 28.1% (95% CI 25.7% to 30.7%), likely scam
+169/1,219 = 13.9%. False alarm 2/4,350 (about 0.05%). Legit with any flag
+20/4,350 = 0.5%. Real (non-synthetic) data only: recall 18.2% on 1,051 scams,
+false alarm 0.0% on 4,211 legit.
+
+| Source | Scams | Recall | Legit | False alarm | Any flag | Spam flagged |
+|---|---|---|---|---|---|---|
+| india_telecom_spam | 12 | 58.3% | 1,211 | 0.0% | 1.0% | 4.7% |
+| redteam_synthetic | 70 | 100.0% (in-sample) | 50 | 0.0% | 2.0% | n/a |
+| smishtank | 1,000 | 15.5% | 0 | n/a | n/a | 2.7% |
+| synthetic_india | 98 | 83.7% | 89 | 0.0% | 1.1% | n/a |
+| uci_sms | 39 | 74.4% | 3,000 | 0.1% | 0.2% | 4.3% |
+
+By language (scams, recall / legit any-flag): en 865, 28.6% / 0.5%; hinglish 45,
+88.9% / 0.0%; hi 22, 81.8% / 5.9%; gu 10, 90.0% / 0.0%; mr 4, 75.0% / 0.0%;
+other (non-English Latin) 267, 8.2% / 0.3%; bn 2, ta 2, te 1, pa 1 are too
+small to read.
+
+The low overall figure is driven by Smishtank (Western smishing, many
+crypto-login and non-English lures), which is out of scope for an India-first
+product. Synthetic rows were written by the rule authors and are a regression
+check only. Small Indian-language counts have wide intervals.
