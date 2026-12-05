@@ -20,6 +20,7 @@ x-hardening: &hardening
 services:
   web:
     <<: *hardening
+    command: ["python", "-m", "scamguard.web"]  # the image default is the one-container server (deploy/cloudrun.md)
     ports: ["127.0.0.1:8080:8080"]
     restart: unless-stopped
     healthcheck:
