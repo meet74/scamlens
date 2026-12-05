@@ -1,0 +1,25 @@
+# Build the image and push it to Artifact Registry. Run from the repository root:
+#
+#   gcloud builds submit --config deploy/cloudbuild.yaml \
+#     --substitutions=_TAG=$(git rev-parse --short HEAD)
+#
+# Deploying is a separate step (deploy/cloudrun.md), so secrets and settings stay out of this file.
+substitutions:
+  _REGION: asia-south1
+  _REPO: scamlens
+  _IMAGE: scamlens
+  _TAG: latest
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_IMAGE}:${_TAG}
+      - .
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_IMAGE}:${_TAG}
+
+options:
+  logging: CLOUD_LOGGING_ONLY

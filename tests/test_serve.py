@@ -194,3 +194,10 @@ def test_main_listens_on_port_without_access_log(monkeypatch):
 def test_dockerfile_uses_the_new_entrypoint():
     text = (Path(__file__).parent.parent / "Dockerfile").read_text()
     assert "scamguard.serve" in text and "USER guard" in text
+
+
+def test_env_doc_covers_every_setting_the_entrypoint_reads():
+    text = (Path(__file__).parent.parent / "deploy" / "ENV.md").read_text()
+    for name in (*WA, "PORT", "FG_WHATSAPP", "TRUSTED_PROXY_HOPS", "WEB_ORIGIN", "SCAMGUARD_AI_DAILY_CAP",
+                 "WEBHOOK_RATE_PER_MIN", "ANTHROPIC_API_KEY", "FG_API_KEYS", "FG_CONTACT_EMAIL"):
+        assert f"`{name}`" in text, name
