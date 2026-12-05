@@ -4,6 +4,7 @@
 
 - One-container server (`python -m scamguard.serve`): web app, `/v1` API and WhatsApp webhook on `$PORT`, with `/healthz`, a webhook per-IP limit, a safe AI daily cap default and a startup check for required settings. Cloud Run guide and settings list in `deploy/`.
 - Web app: `/privacy` now lists the services actually in use and covers India DPDP and Canada PIPEDA; new `/terms` and `/about` pages.
+- Enterprise API: tenants and hashed API keys, per-minute and monthly quotas, daily usage counts, audit log, `python -m scamguard.admin`, `GET /v1/usage`, `X-RateLimit-*` and `X-Request-Id` headers. `FG_API_KEYS` still works. See docs/ENTERPRISE.md.
 - Tested end to end: browser extension in real Chromium (fake Gmail/Outlook), WhatsApp bot against a fake Meta server (15 scenarios), red-team messages and API fuzzing.
 - Extension: consent now applies to an already-open email; banner protected from page CSS; Outlook message body found.
 - Detection: normaliser for evasions (K Y C, 0TP, p@y, "dot com", split links, look-alike letters); wider family, extortion, task-deposit and voucher rules; two false alarms fixed.

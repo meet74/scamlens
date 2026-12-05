@@ -13,6 +13,7 @@ Rules this file keeps (the same spirit as the web app):
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import hmac
 import json
@@ -21,7 +22,9 @@ import math
 import os
 import secrets
 import time
+import uuid
 from dataclasses import dataclass
+from datetime import date
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -39,6 +42,7 @@ from ..web.security import SecurityHeaders, client_key
 from .jobs import JobStore
 from .render import build_response
 from .sniff import LIMITS, MB, sniff
+from .tenancy import Tenant, TenantStore, month_bounds
 
 log = logging.getLogger("scamguard.api")
 
@@ -68,6 +72,7 @@ class ApiSettings:
     max_jobs: int = 1000
     hsts: bool = False
     ai_enabled: bool = True
+    tenants: TenantStore | None = None  # tenant keys, quotas and usage; see docs/ENTERPRISE.md
 
 
 class WindowLimiter(RateLimiter):
@@ -80,6 +85,13 @@ class WindowLimiter(RateLimiter):
         hits = self._hits.get(key)
         wait = (hits[0] + self._window - self._clock()) if hits else self._window
         return max(1, math.ceil(wait))
+
+    def status(self, key: str) -> tuple[int, int, int]:
+        """(limit, remaining, seconds until a slot frees up), for the X-RateLimit headers."""
+        hits = self._hits.get(key)
+        used = len(hits) if hits else 0
+        reset = max(0, math.ceil(hits[0] + self._window - self._clock())) if hits else 0
+        return self._limit, max(0, self._limit - used), reset
 
 
 def _json(status: int, body: dict, headers: dict | None = None) -> JSONResponse:
@@ -145,6 +157,39 @@ class JsonBodyLimit:
         await send({"type": "http.response.body", "body": body})
 
 
+class RequestId:
+    """Pure ASGI middleware: give every request an id, return it as X-Request-Id and log one line without content."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request_id = uuid.uuid4().hex
+        scope.setdefault("state", {})["request_id"] = request_id
+        started, status = time.monotonic(), 500
+
+        async def tagged_send(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                message.setdefault("headers", []).append((b"x-request-id", request_id.encode()))
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tagged_send)
+        finally:
+            path = scope.get("path", "")
+            if path.startswith("/v1/jobs/"):
+                path = "/v1/jobs/{id}"  # job ids are not logged
+            elif path not in ("/v1/check", "/v1/usage", "/v1/health"):
+                path = "other"  # unknown paths are caller-controlled text
+            log.info("api request id=%s method=%s path=%s status=%d ms=%d", request_id, scope.get("method", "-"),
+                     path, status, (time.monotonic() - started) * 1000)
+
+
 @dataclass
 class _Parsed:
     text: str
@@ -153,6 +198,7 @@ class _Parsed:
     kind: str  # "text", "image", "document", "video" or "audio"
     data: bytes | None = None
     mime: str = ""
+    input_type: str = "text"  # text, url, image, pdf, audio or video: what the usage counts are keyed by
 
 
 def _line(value, limit: int) -> str:
@@ -201,34 +247,76 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
     keys = [k.encode() for k in settings.api_keys if k]
     app.state.jobs = jobs
 
-    def authenticate(request: Request) -> bool:
-        if not keys:
-            return True
-        given = request.headers.get("x-api-key", "").encode()
+    store = settings.tenants
+    auth_required = bool(keys) or store is not None
+    tenant_limiters: dict[tuple[int, int], tuple[int, WindowLimiter]] = {}
+
+    def authenticate(request: Request) -> tuple[bool, Tenant | None]:
+        """(allowed, tenant). Tenant keys are checked first, then the legacy FG_API_KEYS list."""
+        if not auth_required:
+            return True, None
+        raw = request.headers.get("x-api-key", "")
+        if store is not None:
+            tenant = store.lookup_key(raw)
+            if tenant is not None:
+                return True, tenant
+        given = raw.encode()
         ok = False
         for key in keys:  # no early exit: the time taken doesn't reveal which key matched
             ok |= hmac.compare_digest(given, key)
-        return ok
+        return ok, None
 
     def identity(request: Request) -> str:
         """Who the rate limit counts: the API key if there is one, otherwise the client address."""
-        if keys:
+        if auth_required:
             return "k:" + hashlib.sha256(salt + request.headers.get("x-api-key", "").encode()).hexdigest()[:16]
         return "ip:" + client_key(request, settings.trusted_proxy_hops, salt)
 
-    def gate(request: Request, bucket: WindowLimiter) -> tuple[str, JSONResponse | None]:
-        """Auth, then rate limit. Returns (who, a response to send instead)."""
+    def tenant_limiter(tenant: Tenant, scale: int) -> WindowLimiter | None:
+        """One sliding window per tenant (all of its keys share it). Quota changes apply at once."""
+        per_minute, _ = store.current_quota(tenant.id)
+        if per_minute <= 0:
+            return None  # 0 = unlimited
+        limit = max(per_minute * scale, 120) if scale > 1 else per_minute
+        held = tenant_limiters.get((tenant.id, scale))
+        if held is None or held[0] != limit:
+            held = tenant_limiters[(tenant.id, scale)] = (limit, WindowLimiter(limit, 60.0, clock=clock))
+        return held[1]
+
+    def gate(request: Request, bucket: WindowLimiter, scale: int = 1) -> tuple[str, Tenant | None, JSONResponse | None]:
+        """Auth, then rate limit. Returns (who, tenant, a response to send instead).
+
+        The X-RateLimit-* headers for this request are left on request.state.rl.
+        """
+        request.state.rl = {}
         ip = "ip:" + client_key(request, settings.trusted_proxy_hops, salt)
-        if not authenticate(request):
+        ok, tenant = authenticate(request)
+        if not ok:
             wait = limiter.hit("bad:" + ip)  # wrong-key guessing is rate limited per address
             if wait:
-                return ip, _error(429, "Too many requests. Please slow down.", {"Retry-After": str(wait)})
-            return ip, _error(401, "A valid X-API-Key header is required.")
-        who = identity(request)
+                return ip, None, _error(429, "Too many requests. Please slow down.", {"Retry-After": str(wait)})
+            return ip, None, _error(401, "A valid X-API-Key header is required.")
+        if tenant is not None:
+            who, bucket = f"t:{tenant.id}", tenant_limiter(tenant, scale)
+        else:
+            who = identity(request)
+        if bucket is None:
+            return who, tenant, None
         wait = bucket.hit(who)
+        limit, remaining, reset = bucket.status(who)
+        request.state.rl = {"X-RateLimit-Limit": str(limit), "X-RateLimit-Remaining": str(remaining),
+                            "X-RateLimit-Reset": str(reset)}
         if wait:
-            return who, _error(429, "Too many requests. Please slow down.", {"Retry-After": str(wait)})
-        return who, None
+            return who, tenant, _error(429, "Too many requests. Please slow down.", {"Retry-After": str(wait)})
+        return who, tenant, None
+
+    def rid(request: Request) -> str:
+        return getattr(request.state, "request_id", "-")
+
+    def counted(tenant: Tenant | None, p: _Parsed | None, response: dict) -> None:
+        """Usage metering: two labels from fixed lists, never content."""
+        if tenant is not None and p is not None:
+            store.record(tenant.id, p.input_type, response.get("verdict") if response.get("status") == "done" else "error")
 
     async def parse(request: Request) -> _Parsed | JSONResponse:
         ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -275,7 +363,8 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
         if not file_bytes:
             if not combined.strip():
                 return _error(400, "Send text, a link or a file to check.")
-            return _Parsed(combined, country, source, "text")
+            only_url = bool(url) and not text.strip()
+            return _Parsed(combined, country, source, "text", input_type="url" if only_url else "text")
 
         found = sniff(file_bytes, declared)
         if found is None:
@@ -288,7 +377,8 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             return _error(413, f"That file is too large. The limit for this type is {LIMITS[kind] // MB} MB.")
         if kind == "image" and image_too_large(file_bytes):  # a tiny file can hold billions of pixels
             return _error(413, f"That image is too large. The limit is {MAX_IMAGE_PIXELS // 1_000_000} megapixels.")
-        return _Parsed(combined, country, source, kind, file_bytes, mime)
+        return _Parsed(combined, country, source, kind, file_bytes, mime,
+                       "pdf" if kind == "document" else kind)
 
     def message(p: _Parsed, who: str) -> tuple[IncomingMessage, bytes | None]:
         fields: dict = {}
@@ -315,7 +405,7 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             return {"status": "error", "message": text}
         return build_response(result, p.country)
 
-    async def run_job(job_id: str, p: _Parsed, who: str) -> None:
+    async def run_job(job_id: str, p: _Parsed, who: str, tenant: Tenant | None = None) -> None:
         started = time.monotonic()
         try:
             async with media_slots:
@@ -326,12 +416,18 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
         finally:
             p.data = None  # drop the bytes as soon as the work is over
         jobs.finish(job_id, response)
+        counted(tenant, p, response)
         log.info("api job kind=%s status=%s ms=%d", p.kind, response["status"], (time.monotonic() - started) * 1000)
+
+    def monthly_block(tenant: Tenant) -> JSONResponse:
+        return _error(429, "Your monthly check quota is used up. It resets on the first day of next month (UTC).",
+                      {"Retry-After": str(store.seconds_to_next_month())})
 
     async def check(request: Request):
         started = time.monotonic()
+        parsed, tenant, charged = None, None, False
         try:
-            who, blocked = gate(request, limiter)
+            who, tenant, blocked = gate(request, limiter)
             if blocked is not None:
                 log.info("api check status=%d", blocked.status_code)
                 return blocked
@@ -339,39 +435,74 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             if isinstance(parsed, JSONResponse):
                 log.info("api check status=%d", parsed.status_code)
                 return parsed
+            if tenant is not None:
+                if not store.consume_month(tenant):
+                    log.info("api check status=429 reason=monthly")
+                    return monthly_block(tenant)
+                charged = True
             if parsed.kind in ("video", "audio"):
                 job_id = jobs.create()
                 if job_id is None:
+                    if charged:
+                        store.refund_month(tenant)
                     log.info("api check kind=%s status=503", parsed.kind)
                     return _error(503, "Family Guard is busy right now. Please try again in a moment.",
                                   {"Retry-After": "30"})
-                task = asyncio.create_task(run_job(job_id, parsed, who))
+                task = asyncio.create_task(run_job(job_id, parsed, who, tenant))
                 tasks.add(task)
                 task.add_done_callback(tasks.discard)
                 log.info("api check kind=%s status=202 source=%s", parsed.kind, parsed.source)
                 return _json(202, {"status": "pending", "job_id": job_id, "poll_after_ms": POLL_AFTER_MS})
             if check_slots.locked():
+                if charged:
+                    store.refund_month(tenant)
                 log.info("api check status=503")
                 return _error(503, "Family Guard is busy right now. Please try again in a moment.",
                               {"Retry-After": "10"})
             async with check_slots:
                 response = await asyncio.wait_for(run_check(parsed, who), settings.check_timeout)
             status = 200 if response["status"] == "done" else 400
+            counted(tenant, parsed, response)
             log.info("api check kind=%s status=%d verdict=%s source=%s ms=%d", parsed.kind, status,
                      response.get("verdict", "-"), parsed.source, (time.monotonic() - started) * 1000)
             return _json(status, response)
         except Exception as exc:  # includes timeouts; never echo input
-            log.warning("api check failed: %s", type(exc).__name__)
+            log.warning("api check failed: %s id=%s", type(exc).__name__, rid(request))
+            if charged:
+                counted(tenant, parsed, {"status": "error"})
             return _error(500, "We couldn't finish that check. Please try again in a moment.")
 
     async def job(request: Request):
-        _, blocked = gate(request, job_limiter)
+        _, _, blocked = gate(request, job_limiter, scale=10)
         if blocked is not None:
             return blocked
         found = jobs.get(request.path_params["job_id"])
         if found is None:
             return _error(404, "That job was not found. Results are kept for 10 minutes.")
         return _json(200, found)
+
+    async def usage(request: Request):
+        _, tenant, blocked = gate(request, job_limiter, scale=10)
+        if blocked is not None:
+            return blocked
+        if tenant is None:
+            return _error(403, "Usage is available with a tenant API key.")
+        first, last = month_bounds(store.today())
+        start, end = request.query_params.get("from", first), request.query_params.get("to", last)
+        try:
+            date.fromisoformat(start), date.fromisoformat(end)
+        except ValueError:
+            return _error(400, "from and to must be dates like 2026-01-31.")
+        if start > end or (date.fromisoformat(end) - date.fromisoformat(start)).days > 366:
+            return _error(400, "from must not be after to, and the range is at most 366 days.")
+        days = [{"date": r["day"], "input_type": r["input_type"], "verdict": r["verdict"], "count": r["n"]}
+                for r in store.usage_rows(start, end, tenant.name)]
+        per_minute, per_month = store.current_quota(tenant.id)
+        return _json(200, {
+            "status": "done", "tenant": tenant.name, "from": start, "to": end,
+            "total": sum(d["count"] for d in days), "days": days,
+            "quota": {"per_minute": per_minute, "per_month": per_month, "used_this_month": store.month_used(tenant.id)},
+        })
 
     async def health(request: Request):
         return _json(200, {"status": "ok", "version": __version__})
@@ -382,9 +513,19 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
         return _error(exc.status_code, messages.get(exc.status_code, "The request could not be handled."),
                       dict(exc.headers) if exc.headers else None)
 
+    def with_rate_headers(fn):
+        @functools.wraps(fn)
+        async def wrapper(request: Request):
+            response = await fn(request)
+            response.headers.update(getattr(request.state, "rl", {}))
+            return response
+        return wrapper
+
     app.add_exception_handler(StarletteHTTPException, plain_http_error)
-    app.add_api_route("/v1/check", check, methods=["POST"], include_in_schema=False)
-    app.add_api_route("/v1/jobs/{job_id}", job, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/v1/check", with_rate_headers(check), methods=["POST"], include_in_schema=False)
+    app.add_api_route("/v1/jobs/{job_id}", with_rate_headers(job), methods=["GET"], include_in_schema=False)
+    if store is not None:
+        app.add_api_route("/v1/usage", with_rate_headers(usage), methods=["GET"], include_in_schema=False)
     app.add_api_route("/v1/health", health, methods=["GET", "HEAD"], include_in_schema=False)
 
     # The last middleware added is the outermost: security headers go on everything,
@@ -393,10 +534,12 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
     origins = [o for o in settings.cors_origins if o and o != "*"]
     app.add_middleware(
         CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["X-API-Key", "Content-Type"], expose_headers=["Retry-After"],
+        allow_headers=["X-API-Key", "Content-Type"],
+        expose_headers=["Retry-After", "X-Request-Id", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
         allow_credentials=False, max_age=600,
     )
     app.add_middleware(SecurityHeaders, hsts=settings.hsts)
+    app.add_middleware(RequestId)
     return app
 
 
@@ -422,6 +565,7 @@ def settings_from_env(env=os.environ) -> ApiSettings:
         trusted_proxy_hops=int(env.get("FG_TRUSTED_PROXY_HOPS") or 0),
         hsts=(env.get("FG_HSTS") or "").strip().lower() in {"1", "true", "yes", "on"},
         ai_enabled=(env.get("FG_API_AI") or "true").strip().lower() in {"1", "true", "yes", "on"},
+        tenants=TenantStore(env["FG_TENANTS_DB"]) if env.get("FG_TENANTS_DB") else None,
     )
 
 

@@ -48,13 +48,14 @@ services:
     restart: unless-stopped
 
   # The public JSON API (docs/API.md) for the browser extension and add-ons, on 127.0.0.1:8090.
-  # Set FG_API_KEYS and FG_CORS_ORIGINS in .env; put Caddy or nginx in front for TLS
+  # Set FG_API_KEYS and FG_CORS_ORIGINS in .env (or FG_TENANTS_DB=/data/tenants.db and FG_KEY_SECRET for tenant keys); put Caddy or nginx in front for TLS
   # and set FG_TRUSTED_PROXY_HOPS=1 so rate limits count real client addresses.
   api:
     <<: *hardening
     command: ["python", "-m", "scamguard.api"]
     environment:
       FG_API_HOST: 0.0.0.0
+    volumes: ["api-data:/data"]
     ports: ["127.0.0.1:8090:8090"]
     restart: unless-stopped
     healthcheck:
@@ -66,3 +67,4 @@ services:
 volumes:
   inbox-state:
   emailin-state:
+  api-data:
