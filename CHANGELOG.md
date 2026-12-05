@@ -2,6 +2,7 @@
 
 ## 0.6.1 (unreleased)
 
+- Enterprise API: tenants and hashed API keys, per-minute and monthly quotas, daily usage counts, audit log, `python -m scamguard.admin`, `GET /v1/usage`, `X-RateLimit-*` and `X-Request-Id` headers. `FG_API_KEYS` still works. See docs/ENTERPRISE.md.
 - Tested end to end: browser extension in real Chromium (fake Gmail/Outlook), WhatsApp bot against a fake Meta server (15 scenarios), red-team messages and API fuzzing.
 - Extension: consent now applies to an already-open email; banner protected from page CSS; Outlook message body found.
 - Detection: normaliser for evasions (K Y C, 0TP, p@y, "dot com", split links, look-alike letters); wider family, extortion, task-deposit and voucher rules; two false alarms fixed.
