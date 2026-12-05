@@ -50,6 +50,22 @@ formparsers.MultiPartParser.spool_max_size = MAX_BODY + 1
 
 
 @dataclass(frozen=True)
+class Disclosures:
+    """What this deployment really does with content, so /privacy can say it accurately.
+
+    The three AI flags are filled from the service itself; the rest come from the
+    environment (see config.disclosures_from_env). Defaults describe the plain web app.
+    """
+
+    whatsapp: bool = False  # the WhatsApp webhook is served from this deployment
+    api: bool = False  # the /v1 API is served from this deployment
+    link_lookup: bool = True  # known link shorteners are asked where a short link goes
+    domain_lookup: bool = False  # domain-age lookups (rdap.org)
+    safe_browsing: bool = False  # links are sent to Google Safe Browsing
+    contact_email: str = ""  # optional; the postal address is always shown
+
+
+@dataclass(frozen=True)
 class WebSettings:
     checks_per_hour: int = 20
     ai_per_ip_per_day: int = 5
@@ -58,6 +74,7 @@ class WebSettings:
     origin: str = ""
     hsts: bool = False
     check_timeout: float = 25.0
+    disclosures: Disclosures = Disclosures()
 
 
 def create_app(service: ScamGuardService, settings: WebSettings = WebSettings()) -> FastAPI:
@@ -86,8 +103,14 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
     async def index(request: Request):
         return page("index.html", country=cookie_country(request))
 
-    async def privacy(request: Request):
-        return page("privacy.html")
+    def legal(template: str):
+        d = settings.disclosures
+
+        async def view(request: Request):
+            return page(template, disclosures=d, ai_web=service.ai_enabled_for("web"),
+                        ai_api=d.api and service.ai_enabled_for("api"),
+                        ai_whatsapp=d.whatsapp and service.ai_enabled_for("whatsapp"))
+        return view
 
     async def health(request: Request):
         return JSONResponse({"ok": True})
@@ -180,7 +203,8 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
         ))
 
     app.add_api_route("/", index, methods=["GET", "HEAD"], include_in_schema=False)
-    app.add_api_route("/privacy", privacy, methods=["GET", "HEAD"], include_in_schema=False)
+    for path, template in (("/privacy", "privacy.html"), ("/terms", "terms.html"), ("/about", "about.html")):
+        app.add_api_route(path, legal(template), methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/health", health, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/manifest.webmanifest", manifest, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/check", check, methods=["POST"], include_in_schema=False)
@@ -195,19 +219,24 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
     return app
 
 
-def create_app_from_env() -> FastAPI:
-    from ..config import build_service
+def settings_from_env(env=os.environ, disclosures: Disclosures | None = None) -> WebSettings:
+    from ..config import disclosures_from_env
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    for noisy in ("httpx", "httpcore"):
-        logging.getLogger(noisy).setLevel(logging.WARNING)
-    env = os.environ
-    settings = WebSettings(
+    return WebSettings(
         checks_per_hour=int(env.get("WEB_CHECKS_PER_HOUR") or 20),
         ai_per_ip_per_day=int(env.get("WEB_AI_PER_IP_PER_DAY") or 5),
         max_concurrent=int(env.get("WEB_MAX_CONCURRENT") or 4),
         trusted_proxy_hops=int(env.get("WEB_TRUSTED_PROXY_HOPS") or 0),
         origin=(env.get("WEB_ORIGIN") or "").strip(),
         hsts=(env.get("WEB_HSTS") or "").strip().lower() in {"1", "true", "yes", "on"},
+        disclosures=disclosures or disclosures_from_env(env),
     )
-    return create_app(build_service(), settings)
+
+
+def create_app_from_env() -> FastAPI:
+    from ..config import build_service
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    return create_app(build_service(), settings_from_env())

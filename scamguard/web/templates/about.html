@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}About - Family Guard{% endblock %}
+{% block main %}
+<h1>About Family Guard</h1>
+<p>Family Guard is built by Sahajix, a small independent project. It helps people check a suspicious message, link, screenshot or PDF before they act on it.</p>
+
+<h2>Where it stands</h2>
+<p>It is early. So far it has been tested mainly by its author, on real and made-up scam messages, with the checks written down in the open source code. It has not been through a large public trial.</p>
+<p>It will miss some scams. Scammers change their wording all the time, and a new trick can get past it. It can also warn about a message that turns out to be fine.</p>
+<p>It never says a message is safe. The best answer it gives is "No red flags found", and that is not a guarantee. When money or personal details are involved, contact the organization yourself using a number or website you already trust.</p>
+
+<h2>How it works</h2>
+<p>It reads the wording for known scam patterns, checks links against lookalike and shortened-link tricks, reads QR codes, and{% if ai_web %} also asks an AI model (Anthropic's Claude) for a second opinion{% else %} can ask an AI model for a second opinion when that is switched on (it is off on this website){% endif %}. The page has no scripts and no accounts, and nothing you send is stored. The <a href="/privacy">privacy page</a> has the details.</p>
+
+<h2>Help us improve</h2>
+<p>If it got something wrong, or you have an idea, write to us:</p>
+{% include "contact.html" %}
+<p>The code is open: github.com/meet74/scamlens.</p>
+<p><a class="button" href="/">Back</a></p>
+{% endblock %}
