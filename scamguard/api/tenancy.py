@@ -281,6 +281,12 @@ class TenantStore:
                 self._db.execute("ROLLBACK")
                 raise
 
+    def refund_month(self, tenant: Tenant) -> None:
+        """Give back one check that was counted but never run (the server was busy)."""
+        with self._lock:
+            self._db.execute("UPDATE quota_months SET n=n-1 WHERE tenant_id=? AND month=? AND n>0",
+                             (tenant.id, self.month()))
+
     def month_used(self, tenant_id: int) -> int:
         with self._lock:
             row = self._db.execute("SELECT n FROM quota_months WHERE tenant_id=? AND month=?",
