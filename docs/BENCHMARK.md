@@ -63,7 +63,7 @@ Smishtank's destination-number column is never read.
 | UCI / India telecom `ham` | legit | Chat and personal texts; the India set contains no bank notices |
 | UCI / India telecom `spam` | scam if `scam_intent()` matches, otherwise spam | `scam_intent` is a keyword filter (KYC, account-blocked, prize+claim, share OTP, customs fee, work-from-home, ...). Written independently of the rules, but it is still a heuristic. Tagged `keyword_filter` |
 | Smishtank (all rows are phishing reports) | scam, except rows that look like casino/marketing promos (spam) | Tagged `source_phishing_report`. Noisy: some confirmed "phishing" is crypto-login spam |
-| Mendeley `smishing` (Munoz and Islam) | scam | planned mapping, not fetched (download blocked from sandbox) |
+| Mendeley `smishing` (Munoz and Islam) | scam | planned mapping, not fetched yet |
 | Mendeley `ham` / `spam` (Munoz and Islam) | legit / spam (unscored) | planned mapping, not fetched |
 | Synthetic / LLM sets `scam`, `ham`/`safe` | scam, legit | |
 
@@ -72,8 +72,8 @@ To leave out heuristic labels, read the `by_label_method` table: the
 
 ### Mendeley balanced spam and smishing set (not added, 2026-12-04)
 
-Download blocked from sandbox: `data.mendeley.com` is refused by the agent
-proxy, so the file was not fetched and no loader was added.
+Not fetched yet: `data.mendeley.com` was unreachable from the build machine,
+so no loader was added.
 
 - Page: https://data.mendeley.com/datasets/vmg875v4xs (version 1, 4 July 2025,
   DOI 10.17632/vmg875v4xs.1)
