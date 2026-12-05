@@ -454,6 +454,11 @@ Install the Telegram extra first: `pip install -e ".[telegram]"`.
 
 Commands: `/start`, `/country`, `/privacy`, `/delete`, `/myid`.
 
+## Deploy publicly (one container)
+
+`python -m scamguard.serve` runs the website, the `/v1` API and the WhatsApp webhook together on `$PORT`, with `GET /healthz`.
+Settings are in `deploy/ENV.md`; step-by-step Google Cloud Run commands are in `deploy/cloudrun.md`.
+
 ## Run on WhatsApp
 
 You need a Meta developer app with the WhatsApp product (Meta provides a test

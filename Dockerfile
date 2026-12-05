@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir ".[web]"
 RUN useradd -r guard && mkdir /data && chown guard /data
 USER guard
 
-ENV WEB_HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1
+# One process serves the web app, the /v1 API and the WhatsApp webhook on $PORT
+# (Cloud Run sets it; 8080 otherwise). Settings: deploy/ENV.md.
+ENV WEB_HOST=0.0.0.0 PORT=8080 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8080
-CMD ["python", "-m", "scamguard.web"]
+CMD ["python", "-m", "scamguard.serve"]

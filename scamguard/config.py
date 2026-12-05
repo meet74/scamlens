@@ -14,6 +14,23 @@ def _flag(name: str, default: str = "false") -> bool:
     return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def disclosures_from_env(env=os.environ, whatsapp: bool = False, api: bool = False):
+    """The facts /privacy needs that the service object does not hold."""
+    from .web.app import Disclosures
+
+    def on(name: str, default: str = "false") -> bool:
+        return (env.get(name) or default).strip().lower() in {"1", "true", "yes", "on"}
+
+    reputation = on("SCAMGUARD_REPUTATION")
+    return Disclosures(
+        whatsapp=whatsapp, api=api,
+        link_lookup=on("SCAMGUARD_UNMASK_LINKS", "true"),
+        domain_lookup=reputation,
+        safe_browsing=reputation and bool((env.get("SAFE_BROWSING_API_KEY") or "").strip()),
+        contact_email=(env.get("FG_CONTACT_EMAIL") or "").strip(),
+    )
+
+
 def build_service() -> ScamGuardService:
     ai = ClaudeJudge() if os.getenv("ANTHROPIC_API_KEY") else NoAIJudge()
 

@@ -1,16 +1,42 @@
+{# Draft, not legal advice. Have a lawyer review before relying on this text. Keep it in step with what the code does. #}
 {% extends "base.html" %}
 {% block title %}Privacy - Family Guard{% endblock %}
 {% block main %}
 <h1>Privacy</h1>
+<p>Family Guard is a free scam-message checker run by Sahajix. Last updated 5 December 2026.</p>
+
 <h2>What is kept</h2>
-<p>Nothing you send is saved. Your message, screenshot or PDF is read, checked and then forgotten. It is never written to disk.</p>
-<p>The only cookie holds the 2-letter code of the country you pick, so the reporting advice fits where you live. It is never sent anywhere else. Choose "Not listed" to remove it.</p>
+<p>Nothing you send is saved. Your message, screenshot or PDF is read, checked and then forgotten. It is never written to disk and there is no account or database.</p>
+<p>The only cookie on this website holds the 2-letter code of the country you pick, so the reporting advice fits where you live. It stays in your browser and is sent only to this site. Choose "Not listed" to remove it.</p>
+{% if disclosures and disclosures.whatsapp %}<p>On WhatsApp, we see the phone number you message from, because that is how WhatsApp delivers our reply. We keep it in memory only: to limit how many checks one number can run, and to remember the kind of scam and your language for about an hour so the follow-up buttons work. We never keep the text of your message. When the server restarts, this memory is gone.</p>{% endif %}
+
 <h2>What is logged</h2>
-<p>The server records only the outcome of a check (for example "likely scam") and the names of the warning signs found. It does not record your message, file names, or your address. Your address is used only to limit how many checks one visitor can run, as a scrambled value that changes whenever the server restarts.</p>
-<h2>Where your message goes</h2>
-<p>{% if ai_enabled %}AI review is on. The text and images you send are also shared with Anthropic's Claude to look for scam signs.{% else %}AI review is off. Your message is checked on this server only.{% endif %}</p>
-<p>Links in your message are never opened. For a shortened link such as bit.ly, the checker may ask that link service where it points, without visiting the destination.</p>
-<h2>Limits</h2>
-<p>Family Guard can miss things. It never says a message is safe. If money, passwords or personal details are involved, contact the organization using a number or website you already trust.</p>
+<p>Our own logs record only the outcome of a check (for example "likely scam") and the names of the warning signs found. They do not record your message, file names or your address. Your internet address is used only to limit how many checks one visitor can run, as a scrambled value that changes whenever the server restarts.</p>
+<p>The company that hosts this service, Google Cloud (the server is in Mumbai, India), may keep its own standard request logs, which can include your internet address and the page you asked for. We do not use them to identify you, and we do not put the content of your message in them.</p>
+
+<h2>Who else receives what you send</h2>
+<ul>
+<li><strong>Anthropic (AI review).</strong>
+{% if ai_web %}On this website, AI review is on. The text and images you send are shared with Anthropic's Claude to look for scam signs. Anthropic is in the United States, so your content leaves India or Canada for that check.
+{% else %}On this website, AI review is off. Your message is checked on our server only.{% endif %}
+{% if disclosures and disclosures.api %}{% if ai_api %} For the API used by browser extensions and add-ons, AI review is on and the same applies.{% else %} For the API, AI review is off.{% endif %}{% endif %}
+{% if disclosures and disclosures.whatsapp %}{% if ai_whatsapp %} On WhatsApp, AI review is on and the same applies.{% else %} On WhatsApp, AI review is off.{% endif %}{% endif %}</li>
+{% if disclosures and disclosures.link_lookup %}<li><strong>Link shortening services.</strong> Links in your message are never opened. For a shortened link such as bit.ly, our server may ask that link service where it points, without visiting the destination. That service sees the short link and the address of our server, not yours.</li>{% endif %}
+{% if disclosures and disclosures.domain_lookup %}<li><strong>Domain registry lookups (rdap.org).</strong> To judge how new a website is, our server asks a public registry about the website name (for example "example.com"). Only the website name is sent, not your message.</li>{% endif %}
+{% if disclosures and disclosures.safe_browsing %}<li><strong>Google Safe Browsing.</strong> Links found in your message are sent to Google to see whether they are on its list of dangerous sites.</li>{% endif %}
+{% if disclosures and disclosures.whatsapp %}<li><strong>Meta (WhatsApp).</strong> Messages you send on WhatsApp pass through Meta's service, under Meta's own privacy terms. We receive them from Meta and send our reply back through it.</li>{% endif %}
+<li><strong>Google Cloud.</strong> Our hosting provider processes your request on our behalf while the check runs.</li>
+</ul>
+<p>We do not sell your information, show advertising, or use trackers.</p>
+
+<h2>Your rights</h2>
+<p>Because we do not keep your messages or build a profile of you, there is normally nothing for us to give back, correct or delete. You can still write to us at the address below with any question or complaint, and we will answer.</p>
+<p><strong>India (Digital Personal Data Protection Act, 2023).</strong> You send your content to us by choice, to get a check. We use it only for that check and do not keep it. You may withdraw by not sending it. You may ask us for information about, correction of, or erasure of any personal data we hold, and use our grievance contact below. If we cannot resolve it, you may complain to the Data Protection Board of India.</p>
+<p><strong>Canada (PIPEDA).</strong> We are accountable for the personal information we handle, we collect only what is needed for a check, we use it only for that purpose, and we protect it while it is in our hands. You may ask to see or correct personal information we hold about you, and challenge how we handle it. If we cannot resolve it, you may complain to the Office of the Privacy Commissioner of Canada.</p>
+<p>Family Guard is not meant for children under 18. Please do not use it if you are younger, or ask a parent or guardian to send the message for you.</p>
+
+<h2>Contact and grievances</h2>
+{% include "contact.html" %}
+<p>If something here changes, this page changes with it.</p>
 <p><a class="button" href="/">Back</a></p>
 {% endblock %}
