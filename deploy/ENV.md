@@ -80,7 +80,7 @@ Read the counts with `python -m scamguard.admin feedback report --from 2026-01-0
 
 | Name | Required? | Default | Meaning |
 |---|---|---|---|
-| `WHATSAPP_GRAPH_VERSION` | No | `v21.0` | Meta Graph API version. Check Meta's docs now and then. |
+| `WHATSAPP_GRAPH_VERSION` | No | `v27.0` | Meta Graph API version. Check Meta's docs now and then. |
 | `WHATSAPP_GRAPH_BASE` | No | `https://graph.facebook.com` | Only changed to point tests at a fake Meta. |
 | `FG_TRANSCRIBE` | No | on if installed | `off` never transcribes voice notes. The default (Cloud Run) image does not include the speech-to-text package, so voice notes and video audio are not transcribed there. The Oracle image is built with `--build-arg WITH_VOICE=1` and does include it (see `oracle.md`). |
 | `FG_WHISPER_MODEL` | No | `base` | Speech-to-text model size, when installed. The image has the model chosen at build time (`--build-arg WHISPER_MODEL=`); a different size would need a download and will fail on a read-only container. |

@@ -161,7 +161,7 @@ def create_app(env=os.environ):
         whatsapp = create_whatsapp(service, WhatsAppSettings(
             verify_token=env["WHATSAPP_VERIFY_TOKEN"], app_secret=env["WHATSAPP_APP_SECRET"],
             access_token=env["WHATSAPP_ACCESS_TOKEN"], phone_number_id=env["WHATSAPP_PHONE_NUMBER_ID"],
-            graph_version=env.get("WHATSAPP_GRAPH_VERSION") or "v21.0",
+            graph_version=env.get("WHATSAPP_GRAPH_VERSION") or "v27.0",
             graph_base=env.get("WHATSAPP_GRAPH_BASE") or "https://graph.facebook.com"))
 
     web = create_web(service, web_settings(env, disclosures_from_env(env, whatsapp=whatsapp is not None, api=True)))

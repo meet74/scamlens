@@ -55,7 +55,7 @@ class WhatsAppSettings:
     app_secret: str  # from the Meta app dashboard; used to check signatures
     access_token: str = ""
     phone_number_id: str = ""
-    graph_version: str = "v21.0"  # check Meta's docs for the current version
+    graph_version: str = "v27.0"  # check Meta's docs for the current version
     graph_base: str = "https://graph.facebook.com"  # only changed to point tests at a fake Meta
 
 
@@ -432,7 +432,7 @@ def create_app_from_env() -> FastAPI:
             app_secret=os.environ["WHATSAPP_APP_SECRET"],
             access_token=os.environ["WHATSAPP_ACCESS_TOKEN"],
             phone_number_id=os.environ["WHATSAPP_PHONE_NUMBER_ID"],
-            graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", "v21.0"),
+            graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", "v27.0"),
             graph_base=os.getenv("WHATSAPP_GRAPH_BASE", "https://graph.facebook.com"),
         )
     except KeyError as missing:
