@@ -360,7 +360,19 @@ def create_app(
             await run_check(ev, incoming, lang)
         except Exception as exc:
             # Log the kind of failure only: no message text, no phone number.
-            log.error("whatsapp reply failed kind=%s who=%s err=%s", ev.media_kind or "text", who, type(exc).__name__)
+            detail = ""
+            response = getattr(exc, "response", None)
+            if response is not None:
+                # Meta's error code and status only; never the request or message text.
+                code = ""
+                try:
+                    err = (response.json() or {}).get("error") or {}
+                    code = f" meta_code={err.get('code', '')}/{err.get('error_subcode', '')}"
+                except Exception:
+                    pass
+                detail = f" status={response.status_code}{code}"
+            log.error("whatsapp reply failed kind=%s who=%s err=%s%s", ev.media_kind or "text", who,
+                      type(exc).__name__, detail)
 
     @app.get("/health")
     async def health() -> dict:
