@@ -34,8 +34,8 @@ A WhatsApp reply message can carry at most three reply buttons, and a warning ve
 
 * A list message instead of buttons. Rejected: it hides every choice behind a "Choose" menu tap, which makes
   the urgent follow-ups harder to reach for the people who need them most.
-* A second message straight after every verdict. Rejected: two messages per check is noisy, and the
-  second one arrives out of order often enough to look broken.
+* A second message straight after every verdict. Rejected: two messages for every check is noisy, and
+  WhatsApp does not guarantee that they arrive in order.
 * Dropping or merging a follow-up button. Rejected: the follow-ups are the safety feature.
 
 So the follow-up buttons keep the verdict, and the two feedback buttons ride on the next message that has room:
