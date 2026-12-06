@@ -6,7 +6,7 @@ Cloud Run. Caddy sits in front and handles HTTPS by itself. Settings are in `ENV
 
 Files for this setup are in `deploy/oracle/`: `docker-compose.yml`, `Caddyfile`, `setup.sh`, `backup.sh`.
 
-What you pick, on purpose: **1 OCPU and 6 GB of memory**. Oracle's free allowance is larger (the brief says
+What you pick, on purpose: **1 OCPU and 6 GB of memory**. Oracle's free allowance is larger (2 OCPU / 12 GB in total since 2026;
 2 OCPU / 12 GB in total since 2026; check in the console), and staying at half of it leaves room so the
 account is never over the limit.
 
