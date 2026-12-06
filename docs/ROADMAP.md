@@ -57,7 +57,11 @@ Started: gap audit and first India rules, with tests (see docs/INDIA_DETECTION.m
 ## Phase 3: Launch and data flywheel (4 weeks)
 
 - WhatsApp production: Meta business verification, current pricing.
-- "Was this right?" button on every verdict, building a labelled dataset.
+- "Was this right?" button on every verdict (built: labels and counts only, see docs/FEEDBACK.md).
+- Sharing a message to improve Family Guard is not built. It would store message content, so it needs the
+  person's explicit, separate consent for each message, an opt-in that is off by default, a way to delete what
+  was shared, and a rewritten privacy page and bot privacy text before it ships. Until then nothing a person
+  sends is ever kept.
 - Weekly scam-trend page for content marketing.
 
 **Gate:** 1,000 active users and a published error rate.

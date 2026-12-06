@@ -4,7 +4,9 @@ One API that every client uses: the browser extension, the Gmail add-on, the
 Outlook add-in and any future app. The WhatsApp and Telegram bots call the
 same engine in-process.
 
-Nothing sent to the API is stored. Content is checked and then dropped.
+Nothing sent to the API is stored. Content is checked and then dropped. The one thing a server can
+keep, when it turns on `FG_FEEDBACK_DB`, is the optional answer to "Was this right?" (see
+`POST /v1/feedback` below), and that never includes content.
 
 ## POST /v1/check
 
@@ -41,6 +43,9 @@ Headers:
 }
 ```
 
+When the server has feedback turned on, the finished response also carries `"check_id"`, a random
+code for this verdict (not derived from your input). It is valid for one hour and answers once.
+
 `verdict` is always one of `likely_scam`, `suspicious`, `no_red_flags`.
 There is no `safe`. For `no_red_flags`, `headline` says "No red flags found",
 never "safe".
@@ -58,6 +63,26 @@ Video and audio take longer. The server answers at once:
 Returns `{"status": "pending"}`, the finished shape above, or
 `{"status": "error", "message": "..."}`. Jobs expire 10 minutes after they
 finish. Job results hold only the verdict text, never the original content.
+
+## POST /v1/feedback
+
+Tell Family Guard whether a verdict was right. Request: JSON.
+
+```json
+{"check_id": "Zk3f...", "correct": true}
+```
+
+`check_id` comes from the `/v1/check` response (or the finished `/v1/jobs/{id}` response). `correct` must be a
+JSON boolean: `true` means the verdict was right. Answer: `200 {"status": "done"}`.
+
+What the server holds while it waits for your answer (memory only, at most one hour): the verdict, scam type,
+language, channel, country, the names of the rules and signals that fired (for example `asks_for_secret`) and
+whether AI review ran. When you answer, one row is written with those same fields, your answer and the date (day
+only). It never holds the text, link, file, sender, a phone number, an IP address, a key or any user id. A
+`check_id` accepts one answer; a second one, an unknown id or an expired one gets `404`. Too many answers from one
+address in an hour get `429` with `Retry-After`. Feedback uses the key's normal authentication and rate limit
+headers, never counts toward the monthly quota, and answers `404` when the server has feedback turned off
+(`FG_FEEDBACK_DB` unset).
 
 ## Authentication
 
@@ -123,7 +148,7 @@ three verdicts, or `error` when the check failed. Days are UTC. Only these count
 | 400 | Nothing to check, an unsupported file type, or a body that is not valid JSON or multipart (including JSON nested too deeply) |
 | 401 | Keys are required and the key is missing, wrong or revoked |
 | 403 | `/v1/usage` with a key that has no tenant (a legacy key) |
-| 404 | Unknown path, or a job that does not exist or expired (`/v1/jobs/{id}`) |
+| 404 | Unknown path, a job that does not exist or expired (`/v1/jobs/{id}`), or a `check_id` that is unknown, expired or already answered (`/v1/feedback`) |
 | 405 | Wrong HTTP method (`Allow` header set) |
 | 413 | File, body or single form field too large, or an image over 25 megapixels |
 | 429 | Per-minute or monthly quota (per tenant; per legacy key; per IP without keys). `Retry-After` header set |
