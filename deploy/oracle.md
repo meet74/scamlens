@@ -160,11 +160,11 @@ The app container is limited to 4 GB; the VM has 6 GB plus 2 GB of swap.
 
 ## Backups
 
-`setup.sh` installs a cron job (03:15 server time) that runs `deploy/oracle/backup.sh`: it copies the tenant database
+`setup.sh` installs a cron job (03:15 server time) that runs `deploy/oracle/backup.sh`: it copies the tenant database and the feedback database
 with `sqlite3 .backup` (safe while the app runs) into `/var/backups/familyguard/`, checks it, compresses it and keeps
-7 days. The database holds only usage counts and hashed API keys, never message content. The copies are on the same
+7 days. The tenant database holds only usage counts and hashed API keys, and the feedback database only the "Was this right?" answers, never message content. The copies are on the same
 VM, so they protect against mistakes, not against losing the VM; if you want more, copy that folder somewhere else
-now and then (`scp`). Restore: stop the app, gunzip a copy, and put it at `tenants.db` in the `familyguard_data` volume
+now and then (`scp`). Restore: stop the app, gunzip a copy, and put it at `tenants.db` (or `feedback.db`) in the `familyguard_data` volume
 (`sudo docker volume inspect familyguard_data` shows where).
 
 ## Updating

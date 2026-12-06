@@ -28,6 +28,7 @@ services:
       TRUSTED_PROXY_HOPS: "1"  # Caddy is the only proxy; see the Caddyfile
       WEB_ORIGIN: "https://${DOMAIN:?set DOMAIN in .env}"
       FG_TENANTS_DB: /data/tenants.db
+      FG_FEEDBACK_DB: /data/feedback.db  # "Was this right?" answers: labels and counts only, see docs/FEEDBACK.md
     volumes:
       - data:/data
     expose: ["8080"]

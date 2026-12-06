@@ -19,6 +19,14 @@ Secrets are marked **secret**. Everything else is safe to put in plain `--set-en
 | `WHATSAPP_ACCESS_TOKEN` (secret) | Yes, unless `FG_WHATSAPP=false` | none | The WhatsApp Cloud API token, used to send replies and download media. |
 | `WHATSAPP_PHONE_NUMBER_ID` | Yes, unless `FG_WHATSAPP=false` | none | The sending number's ID (WhatsApp > API setup). Not secret, but specific to you. |
 
+## Feedback ("Was this right?")
+
+| Name | Required? | Default | Meaning |
+|---|---|---|---|
+| `FG_FEEDBACK_DB` | No | unset (feedback off) | Path of the small SQLite file that keeps the answers, for example `/data/feedback.db` (the Oracle compose file sets this). When unset, no feedback buttons are shown and nothing is written. Each row holds the verdict, kind of scam, language, channel, country, warning-sign names, whether AI review ran, the yes/no answer and the day. Never message content, phone numbers or IP addresses. See `docs/FEEDBACK.md`. The file needs a writable folder, so on a read-only container mount a volume there. |
+
+Read the counts with `python -m scamguard.admin feedback report --from 2026-01-01 --to 2026-01-31`.
+
 ## Server and proxy
 
 | Name | Required? | Default | Meaning |
