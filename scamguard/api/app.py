@@ -247,6 +247,7 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
     keys = [k.encode() for k in settings.api_keys if k]
     app.state.jobs = jobs
 
+    fb = getattr(service, "feedback", None)  # None for a stand-in service without feedback
     store = settings.tenants
     auth_required = bool(keys) or store is not None
     tenant_limiters: dict[tuple[int, int], tuple[int, WindowLimiter]] = {}
@@ -403,7 +404,11 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             text = (media_note_text(note, "en").replace("\n", " ") if note
                     else "We couldn't read that file. Try a clearer copy, or paste the text.")
             return {"status": "error", "message": text}
-        return build_response(result, p.country)
+        response = build_response(result, p.country)
+        check_id = fb.offer(result, CHANNEL, p.country) if fb is not None else ""
+        if check_id:
+            response["check_id"] = check_id  # for POST /v1/feedback; random, not derived from the input
+        return response
 
     async def run_job(job_id: str, p: _Parsed, who: str, tenant: Tenant | None = None) -> None:
         started = time.monotonic()
@@ -481,6 +486,32 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
             return _error(404, "That job was not found. Results are kept for 10 minutes.")
         return _json(200, found)
 
+    async def feedback(request: Request):
+        """POST /v1/feedback {"check_id": "...", "correct": true}. Never counts toward the quota."""
+        _, _, blocked = gate(request, job_limiter, scale=10)
+        if blocked is not None:
+            return blocked
+        if fb is None or not fb.enabled:
+            return _error(404, "Feedback is not turned on for this server.")
+        raw = await request.body()
+        if len(raw) > 4096:
+            return _error(413, "That request is too large.")
+        try:
+            fields = json.loads(raw or b"null")
+        except (ValueError, RecursionError):
+            return _error(400, "The request body is not valid JSON.")
+        check_id = fields.get("check_id") if isinstance(fields, dict) else None
+        correct = fields.get("correct") if isinstance(fields, dict) else None
+        if not isinstance(check_id, str) or not isinstance(correct, bool):
+            return _error(400, 'Send JSON like {"check_id": "...", "correct": true}.')
+        ip = "ip:" + client_key(request, settings.trusted_proxy_hops, salt)
+        status = fb.submit(check_id, correct, ip)
+        if status == "limited":
+            return _error(429, "Too many answers. Please try again later.", {"Retry-After": "3600"})
+        if status != "ok":
+            return _error(404, "That check_id is unknown, expired (they last one hour) or was already answered.")
+        return _json(200, {"status": "done"})
+
     async def usage(request: Request):
         _, tenant, blocked = gate(request, job_limiter, scale=10)
         if blocked is not None:
@@ -524,6 +555,7 @@ def create_app(service: ScamGuardService, settings: ApiSettings = ApiSettings(),
     app.add_exception_handler(StarletteHTTPException, plain_http_error)
     app.add_api_route("/v1/check", with_rate_headers(check), methods=["POST"], include_in_schema=False)
     app.add_api_route("/v1/jobs/{job_id}", with_rate_headers(job), methods=["GET"], include_in_schema=False)
+    app.add_api_route("/v1/feedback", with_rate_headers(feedback), methods=["POST"], include_in_schema=False)
     if store is not None:
         app.add_api_route("/v1/usage", with_rate_headers(usage), methods=["GET"], include_in_schema=False)
     app.add_api_route("/v1/health", health, methods=["GET", "HEAD"], include_in_schema=False)
