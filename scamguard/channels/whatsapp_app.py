@@ -411,6 +411,15 @@ def create_app(
         if not isinstance(payload, dict):
             raise HTTPException(status_code=400, detail="bad json")
         events = parse_events(payload)
+        for entry in payload.get("entry") or []:
+            for change in (entry or {}).get("changes") or []:
+                for st in ((change or {}).get("value") or {}).get("statuses") or []:
+                    status = str((st or {}).get("status", ""))
+                    codes = ",".join(str((e or {}).get("code", "")) for e in (st or {}).get("errors") or [])
+                    if status == "failed":
+                        log.warning("whatsapp delivery failed meta_codes=%s", codes or "none")
+                    else:
+                        log.info("whatsapp delivery status=%s", status or "unknown")
         log.info("whatsapp webhook received events=%d actions=%s", len(events),
                  ",".join(sorted({ev.action for ev in events})) or "none")
         for ev in events:
