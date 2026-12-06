@@ -1,0 +1,10 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy app:8080 {
+		# The app reads X-Forwarded-For from the right, TRUSTED_PROXY_HOPS places in.
+		# Caddy is one hop, so it must REPLACE the header with the address it saw,
+		# discarding anything the visitor sent. Then the last entry is the real visitor.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

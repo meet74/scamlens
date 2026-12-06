@@ -1,0 +1,68 @@
+# Family Guard on one small VM: the app plus Caddy (automatic HTTPS).
+#
+# Run from the repository root, with the settings file you created (see deploy/oracle.md):
+#   docker compose --env-file .env -f deploy/oracle/docker-compose.yml up -d --build
+# setup.sh does exactly this.
+#
+# .env must define DOMAIN (the public host name) and the WhatsApp values from deploy/ENV.md.
+
+name: familyguard
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  app:
+    build:
+      context: ../..
+      args:
+        WITH_VOICE: "1"        # includes local speech-to-text; the Cloud Run image leaves it out
+        WHISPER_MODEL: base
+    image: familyguard:oracle
+    env_file: ../../.env
+    environment:
+      PORT: "8080"
+      TRUSTED_PROXY_HOPS: "1"  # Caddy is the only proxy; see the Caddyfile
+      WEB_ORIGIN: "https://${DOMAIN:?set DOMAIN in .env}"
+      FG_TENANTS_DB: /data/tenants.db
+    volumes:
+      - data:/data
+    expose: ["8080"]
+    mem_limit: 4g
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: "${DOMAIN:?set DOMAIN in .env}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data      # certificates: keep this, or Let's Encrypt limits are hit on rebuilds
+      - caddy-config:/config
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:
