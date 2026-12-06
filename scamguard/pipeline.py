@@ -24,6 +24,7 @@ from .ai_judge import AIJudge, NoAIJudge
 from .countries import COUNTRIES, country_from_phone, lookup, parse_country
 from .decision import decide
 from .extract import extract_links
+from . import feedback as fb
 from .followup import Sessions, buttons, follow_up_text
 from .images import decode_qr, pdf_inspect_async
 from .media.audio import MAX_AUDIO_BYTES, NoTranscriber, Transcriber, Transcript, default_transcriber
@@ -366,7 +367,9 @@ class ScamGuardService:
         unmasker: Unmasker | None = None,
         sessions: Sessions | None = None,
         transcriber: Transcriber | None = None,
+        feedback: fb.Feedback | None = None,
     ):
+        self.feedback = feedback or fb.Feedback(None)  # off unless a feedback database is given
         # Voice to text: local faster-whisper if installed (FG_TRANSCRIBE=off disables), else none.
         self._transcriber = transcriber if transcriber is not None else default_transcriber()
         self._reputation = reputation or NoReputation()
@@ -427,9 +430,15 @@ class ScamGuardService:
         language = detect_language(text)
 
         country = self.country_for(msg)
+        if msg.button.startswith("fb:"):
+            return self._feedback_answer(msg.button, key, language)
         if msg.button:
             session = self._sessions.get(key)
-            return Reply(follow_up_text(msg.button, session, language, country))
+            reply_text = follow_up_text(msg.button, session, language, country)
+            if session and session.check_id and self.feedback.is_pending(session.check_id):
+                return Reply(reply_text, feedback=fb.buttons(session.check_id, session.language),
+                             feedback_ask=fb.label("ask", session.language))
+            return Reply(reply_text)
         if not (msg.image or msg.video or msg.audio or msg.document):
             if not text:
                 return Reply(service_text("empty", language))
@@ -439,6 +448,9 @@ class ScamGuardService:
             if lowered.split()[0] == "/country":
                 return self._set_country(key, text, language)
             if lowered in DELETE_COMMANDS:
+                last = self._sessions.get(key)
+                if last and last.check_id:
+                    self.feedback.forget(last.check_id)
                 self._sessions.forget(key)
                 self._countries.pop(key, None)
                 self._limiter.forget(key)
@@ -457,9 +469,27 @@ class ScamGuardService:
             return Reply(service_text("image_needs_text" if needs_ai else "image_unreadable", language))
         if result.verdict is Verdict.NO_RED_FLAGS:
             self._sessions.forget(key)
-            return Reply(compose_reply(result, country))
-        self._sessions.remember(key, result.scam_type, result.language)
-        return Reply(compose_reply(result, country), buttons(result.language))
+            check_id = self.feedback.offer(result, msg.channel, country)
+            return Reply(compose_reply(result, country), **self._ask(check_id, result.language))
+        check_id = self.feedback.offer(result, msg.channel, country)
+        self._sessions.remember(key, result.scam_type, result.language, check_id)
+        return Reply(compose_reply(result, country), buttons(result.language),
+                     **self._ask(check_id, result.language))
+
+    @staticmethod
+    def _ask(check_id: str, language: str) -> dict:
+        if not check_id:
+            return {}
+        return {"feedback": fb.buttons(check_id, language), "feedback_ask": fb.label("ask", language)}
+
+    def _feedback_answer(self, button: str, key: str, language: str) -> Reply:
+        parsed = fb.parse_button(button)
+        if parsed is None:
+            return Reply(fb.label("gone", language))
+        session = self._sessions.get(key)
+        language = session.language if session else language
+        status = self.feedback.submit(parsed[0], parsed[1], key)
+        return Reply(fb.label({"ok": "thanks", "limited": "slow"}.get(status, "gone"), language))
 
     def unsupported_reply(self, language: str = "en") -> Reply:
         return Reply(service_text("unsupported", language))

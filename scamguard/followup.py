@@ -36,6 +36,7 @@ class Session:
     scam_type: str
     language: str
     at: float
+    check_id: str = ""  # random id for "Was this right?"; not derived from the message
 
 
 class Sessions:
@@ -45,9 +46,9 @@ class Sessions:
         self._items: OrderedDict[str, Session] = OrderedDict()
         self._ttl, self._capacity, self._clock = ttl, capacity, clock
 
-    def remember(self, key: str, scam_type: str, language: str) -> None:
+    def remember(self, key: str, scam_type: str, language: str, check_id: str = "") -> None:
         self._items.pop(key, None)
-        self._items[key] = Session(scam_type, language, self._clock())
+        self._items[key] = Session(scam_type, language, self._clock(), check_id)
         while len(self._items) > self._capacity:
             self._items.popitem(last=False)
 

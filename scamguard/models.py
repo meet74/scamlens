@@ -100,3 +100,7 @@ class Reply:
 
     text: str
     buttons: tuple[tuple[str, str], ...] = ()
+    # "Was this right?" answers (id, label) and the question itself. The channel decides
+    # where they fit: see docs/FEEDBACK.md.
+    feedback: tuple[tuple[str, str], ...] = ()
+    feedback_ask: str = ""

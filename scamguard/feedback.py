@@ -47,7 +47,7 @@ YES, NO = "fb:y:", "fb:n:"
 LABELS = {
     "yes": {"en": "Yes, right", "hi": "हां, सही", "gu": "હા, સાચું"},
     "no": {"en": "No, wrong", "hi": "नहीं, गलत", "gu": "ના, ખોટું"},
-    "ask": {"en": "Was this right?", "hi": "क्या यह सही था?", "gu": "શું આ સાચું હતું?"},
+    "ask": {"en": "Was this check right?", "hi": "क्या यह जांच सही थी?", "gu": "શું આ તપાસ સાચી હતી?"},
     "thanks": {
         "en": "Thank you. I saved only your answer, not your message.",
         "hi": "धन्यवाद। मैंने सिर्फ़ आपका जवाब सहेजा है, आपका संदेश नहीं।",
@@ -185,6 +185,10 @@ class Feedback:
 
     def offer(self, result: CheckResult, channel: str, country: str = "") -> str:
         return self.issue(make_record(result, channel, country)) if self.enabled else ""
+
+    def is_pending(self, check_id: str) -> bool:
+        self._purge()
+        return check_id in self._pending
 
     def forget(self, check_id: str) -> None:
         self._pending.pop(check_id, None)

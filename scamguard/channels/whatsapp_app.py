@@ -88,13 +88,25 @@ class WhatsAppSender:
                           "text": {"body": body[:WHATSAPP_MAX_BODY], "preview_url": False}})
 
     async def send_reply(self, to: str, reply: Reply) -> None:
-        if not reply.buttons:
+        """Send text, or text with up to three reply buttons.
+
+        WhatsApp allows three reply buttons per message and the verdict already uses all
+        three for the follow-ups. So "Was this right?" never competes with them: a verdict
+        with follow-up buttons goes out as it is, and the two feedback buttons ride on the
+        next message that has room (the answer to a follow-up button, or a verdict that
+        has no follow-ups). See docs/FEEDBACK.md.
+        """
+        choices, body = reply.buttons, reply.text
+        asking = False
+        if not choices and reply.feedback:
+            choices, asking = reply.feedback, True
+            body = f"{body}\n\n{reply.feedback_ask}" if reply.feedback_ask else body
+        if not choices:
             await self.send_text(to, reply.text)
             return
-        body = reply.text
         if len(body) > WHATSAPP_MAX_BUTTON_BODY:  # long reply: text first, buttons after
-            await self.send_text(to, body)
-            body = "👇"
+            await self.send_text(to, reply.text)
+            body = reply.feedback_ask if asking and reply.feedback_ask else "👇"
         await self._post({
             "to": to,
             "type": "interactive",
@@ -103,7 +115,7 @@ class WhatsAppSender:
                 "body": {"text": body},
                 "action": {"buttons": [
                     {"type": "reply", "reply": {"id": key, "title": label[:20]}}
-                    for key, label in reply.buttons[:3]
+                    for key, label in choices[:3]
                 ]},
             },
         })

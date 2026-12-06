@@ -31,6 +31,14 @@ def disclosures_from_env(env=os.environ, whatsapp: bool = False, api: bool = Fal
     )
 
 
+def feedback_from_env(env=os.environ):
+    """"Was this right?" answers are kept only when FG_FEEDBACK_DB names a file (see docs/FEEDBACK.md)."""
+    from .feedback import Feedback, FeedbackStore
+
+    path = (env.get("FG_FEEDBACK_DB") or "").strip()
+    return Feedback(FeedbackStore(path) if path else None)
+
+
 def build_service() -> ScamGuardService:
     ai = ClaudeJudge() if os.getenv("ANTHROPIC_API_KEY") else NoAIJudge()
 
@@ -53,4 +61,5 @@ def build_service() -> ScamGuardService:
     # On by default: we only ever ask known link shorteners where a link goes.
     unmasker = LinkUnmasker() if _flag("SCAMGUARD_UNMASK_LINKS", "true") else NoUnmasker()
 
-    return ScamGuardService(reputation=reputation, ai=ai, ai_channels=ai_channels, unmasker=unmasker)
+    return ScamGuardService(reputation=reputation, ai=ai, ai_channels=ai_channels, unmasker=unmasker,
+                            feedback=feedback_from_env())

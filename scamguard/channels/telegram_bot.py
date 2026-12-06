@@ -68,14 +68,17 @@ def image_file_of(message):
 
 
 def keyboard(reply: Reply) -> InlineKeyboardMarkup | None:
-    if not reply.buttons:
-        return None
-    return InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data=key)] for key, label in reply.buttons])
+    """Follow-ups one per row, then "Was this right?" as one row of two."""
+    rows = [[InlineKeyboardButton(label, callback_data=key)] for key, label in reply.buttons]
+    if reply.feedback:
+        rows.append([InlineKeyboardButton(label, callback_data=key) for key, label in reply.feedback])
+    return InlineKeyboardMarkup(rows) if rows else None
 
 
 def build_application(service: ScamGuardService, token: str) -> Application:
     async def send(message, reply: Reply) -> None:
-        await message.reply_text(reply.text, reply_markup=keyboard(reply), link_preview_options=NO_PREVIEW)
+        text = f"{reply.text}\n\n{reply.feedback_ask}" if reply.feedback and reply.feedback_ask else reply.text
+        await message.reply_text(text, reply_markup=keyboard(reply), link_preview_options=NO_PREVIEW)
 
     async def on_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         message = update.effective_message
@@ -123,13 +126,22 @@ def build_application(service: ScamGuardService, token: str) -> Application:
             return
         await query.answer()  # stops the button's loading spinner
         user = str(query.from_user.id) if query.from_user else str(query.message.chat_id)
-        reply = await service.handle(IncomingMessage("telegram", user, "", button=query.data or ""))
+        data = query.data or ""
+        reply = await service.handle(IncomingMessage("telegram", user, "", button=data))
+        if data.startswith("fb:"):  # answered: take the two buttons off the verdict, keep the follow-ups
+            rows = [row for row in (query.message.reply_markup.inline_keyboard if query.message.reply_markup else ())
+                    if not any((b.callback_data or "").startswith("fb:") for b in row)]
+            try:
+                await query.message.edit_reply_markup(InlineKeyboardMarkup(rows) if rows else None)
+            except Exception as exc:  # message too old to edit: the thanks below is still sent
+                log.info("feedback buttons not removed: %s", type(exc).__name__)
+        # A follow-up answer carries no feedback buttons here: the verdict above still has them.
         await query.message.reply_text(reply.text, link_preview_options=NO_PREVIEW)
 
     app = Application.builder().token(token).build()
     app.add_handler(CommandHandler("myid", on_myid))
     app.add_handler(CommandHandler(["start", "help", "privacy", "delete", "country"], on_command))
-    app.add_handler(CallbackQueryHandler(on_button, pattern=r"^fu:"))
+    app.add_handler(CallbackQueryHandler(on_button, pattern=r"^(fu|fb):"))
     app.add_handler(MessageHandler(filters.ALL & ~filters.COMMAND, on_message))
     return app
 
