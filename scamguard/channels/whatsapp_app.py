@@ -390,6 +390,7 @@ def create_app(
             chunks.append(chunk)
         raw = b"".join(chunks)
         if not signature_is_valid(settings.app_secret, raw, request.headers.get("X-Hub-Signature-256")):
+            log.warning("whatsapp webhook rejected: bad signature (check WHATSAPP_APP_SECRET)")
             raise HTTPException(status_code=401, detail="bad signature")
         try:
             payload = json.loads(raw)
@@ -397,7 +398,10 @@ def create_app(
             raise HTTPException(status_code=400, detail="bad json")
         if not isinstance(payload, dict):
             raise HTTPException(status_code=400, detail="bad json")
-        for ev in parse_events(payload):
+        events = parse_events(payload)
+        log.info("whatsapp webhook received events=%d actions=%s", len(events),
+                 ",".join(sorted({ev.action for ev in events})) or "none")
+        for ev in events:
             if ev.action != "ignore" and seen.first_time(ev.message_id):
                 background.add_task(answer, ev)
         return {"received": True}  # fast 200, work continues in the background
