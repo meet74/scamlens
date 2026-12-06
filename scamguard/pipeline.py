@@ -456,7 +456,8 @@ class ScamGuardService:
                 self._limiter.forget(key)
                 return Reply(service_text("deleted", language))
             if lowered in PRIVACY_COMMANDS:
-                return Reply(service_text("privacy", language))
+                extra = " " + fb.label("privacy", language) if self.feedback.enabled else ""
+                return Reply(service_text("privacy", language) + extra)
         if not self._limiter.allow(key):
             return Reply(service_text("rate_limited", language))
 

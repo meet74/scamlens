@@ -161,6 +161,11 @@ def test_no_red_flags_gets_feedback_too(tmp_path):
     assert rows(tmp_path)[0][1:3] == ("no_red_flags", "")
 
 
+def test_bot_privacy_text_mentions_feedback_only_when_on(tmp_path):
+    assert "Was this check right" in verdict(make_service(tmp_path), "/privacy").text
+    assert "Was this check right" not in verdict(ScamGuardService(), "/privacy").text
+
+
 def test_delete_forgets_the_pending_check(tmp_path):
     service = make_service(tmp_path)
     yes = verdict(service).feedback[0][0]
