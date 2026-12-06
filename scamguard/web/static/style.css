@@ -47,3 +47,8 @@ button { width: 100%; }
 details { border: 2px solid var(--line); border-radius: 0.5rem; margin: 0.75rem 0; padding: 0 1rem; }
 summary { min-height: 3rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 footer { margin-top: 2rem; padding-bottom: 2rem; font-size: 0.85rem; color: var(--muted); }
+
+.feedback { margin: 1.5rem 0; }
+.feedback form { display: inline-block; margin: 0 .5rem .5rem 0; }
+.feedback button { width: auto; }
+.feedback .note { font-size: .85rem; opacity: .8; }

@@ -107,7 +107,7 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
         d = settings.disclosures
 
         async def view(request: Request):
-            return page(template, disclosures=d, ai_web=service.ai_enabled_for("web"),
+            return page(template, disclosures=d, feedback_on=service.feedback.enabled, ai_web=service.ai_enabled_for("web"),
                         ai_api=d.api and service.ai_enabled_for("api"),
                         ai_whatsapp=d.whatsapp and service.ai_enabled_for("whatsapp"))
         return view
@@ -198,9 +198,32 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
 
         lines = compose_reply(result, country).split("\n")
         return done(page(
-            "result.html", country=country, headline=lines[0], body="\n".join(lines[1:]).strip(),
+            "result.html", country=country, check_id=service.feedback.offer(result, "web", country), headline=lines[0], body="\n".join(lines[1:]).strip(),
             sections=advice_sections(result, country), verdict=result.verdict.value, lang=result.language,
         ))
+
+    async def feedback(request: Request):
+        """One answer to "Was this right?". Only a check id and yes/no arrive; see scamguard/feedback.py."""
+        if not same_origin(request, settings.origin):
+            return notice("Request blocked", "This request did not come from this site, so it was blocked.", 403)
+        key = client_key(request, settings.trusted_proxy_hops, salt)
+        try:
+            form = await request.form(max_files=0, max_fields=4, max_part_size=1024)
+        except Exception:
+            return notice("We couldn't read that", "We couldn't read what was sent. Please use the buttons and try again.", 400)
+        try:
+            check_id, answer = form.get("check_id"), form.get("correct")
+        finally:
+            await form.close()
+        if not isinstance(check_id, str) or answer not in ("yes", "no"):
+            return notice("We couldn't read that", "We couldn't read what was sent. Please use the buttons and try again.", 400)
+        status = service.feedback.submit(check_id, answer == "yes", key)
+        if status == "ok":
+            return notice("Thank you", "Thank you. We saved only your answer, not your message.")
+        if status == "limited":
+            return notice("Too many answers", "That is a lot of answers in a short time. Please try again later.", 429,
+                          {"Retry-After": "3600"})
+        return notice("Already answered", "That check is too old to rate now, or it was already rated. Thank you for trying.", 410)
 
     app.add_api_route("/", index, methods=["GET", "HEAD"], include_in_schema=False)
     for path, template in (("/privacy", "privacy.html"), ("/terms", "terms.html"), ("/about", "about.html")):
@@ -208,6 +231,8 @@ def create_app(service: ScamGuardService, settings: WebSettings = WebSettings())
     app.add_api_route("/health", health, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/manifest.webmanifest", manifest, methods=["GET", "HEAD"], include_in_schema=False)
     app.add_api_route("/check", check, methods=["POST"], include_in_schema=False)
+    if service.feedback.enabled:
+        app.add_api_route("/feedback", feedback, methods=["POST"], include_in_schema=False)
     app.add_api_route("/share", check, methods=["POST"], include_in_schema=False)
     app.add_api_route("/share", share_get, methods=["GET"], include_in_schema=False)
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")

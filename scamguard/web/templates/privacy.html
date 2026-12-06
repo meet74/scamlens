@@ -6,11 +6,15 @@
 <p>Family Guard is a free scam-message checker run by Sahajix. Last updated 5 December 2026.</p>
 
 <h2>What is kept</h2>
-<p>Nothing you send is saved. Your message, screenshot or PDF is read, checked and then forgotten. It is never written to disk and there is no account or database.</p>
+<p>Nothing you send is saved. Your message, screenshot or PDF is read, checked and then forgotten. It is never written to disk and there is no account.{% if feedback_on %} The one thing we store is described under "Was this right?" below.{% else %} There is no database.{% endif %}</p>
 <p>The only cookie on this website holds the 2-letter code of the country you pick, so the reporting advice fits where you live. It stays in your browser and is sent only to this site. Choose "Not listed" to remove it.</p>
 {% if disclosures and disclosures.whatsapp %}<p>On WhatsApp, we see the phone number you message from, because that is how WhatsApp delivers our reply. We keep it in memory only: to limit how many checks one number can run, and to remember the kind of scam and your language for about an hour so the follow-up buttons work. We never keep the text of your message. When the server restarts, this memory is gone.</p>{% endif %}
 
-<h2>What is logged</h2>
+{% if feedback_on %}<h2>"Was this right?" answers</h2>
+<p>After a result you can tell us whether the check was right. Until then, for at most one hour and only in memory, we hold a random code for that result together with: the verdict, the kind of scam, the language, where you used Family Guard (website, WhatsApp, Telegram or the API), the country if you chose one, the names of the warning signs that were found (for example "asks_for_otp"), and whether the AI review ran. If you answer, we save one row with those same details, your answer (right or wrong) and the date (the day only, no time). Each result can be rated once.</p>
+<p>We never save your message, a link, a file, the sender, your phone number, your IP address or any account or user id with it, so the row cannot be traced back to you. We use these rows only to count how often the checks are right. We do not offer a way to delete a single row, because nothing in it identifies you.</p>
+
+{% endif %}<h2>What is logged</h2>
 <p>Our own logs record only the outcome of a check (for example "likely scam") and the names of the warning signs found. They do not record your message, file names or your address. Your internet address is used only to limit how many checks one visitor can run, as a scrambled value that changes whenever the server restarts.</p>
 <p>The company that hosts this service, Google Cloud (the server is in Mumbai, India), may keep its own standard request logs, which can include your internet address and the page you asked for. We do not use them to identify you, and we do not put the content of your message in them.</p>
 

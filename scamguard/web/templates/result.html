@@ -9,5 +9,13 @@
   <p class="pre" lang="{{ lang }}">{{ text }}</p>
 </details>
 {% endfor %}
+{% if check_id %}
+<div class="feedback">
+  <p>Was this check right?</p>
+  <form method="post" action="/feedback"><input type="hidden" name="check_id" value="{{ check_id }}"><button name="correct" value="yes">Yes, right</button></form>
+  <form method="post" action="/feedback"><input type="hidden" name="check_id" value="{{ check_id }}"><button name="correct" value="no">No, wrong</button></form>
+  <p class="note">This saves only your answer and the kind of verdict, never your message. <a href="/privacy">Details</a></p>
+</div>
+{% endif %}
 <p><a class="button" href="/">Check another</a></p>
 {% endblock %}
