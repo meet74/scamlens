@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Nightly copy of the tenant database. Run as root (cron does, see setup.sh).
+#
+# The database holds only usage counts and hashed API keys. It holds no message
+# content, so these copies are small and carry nothing a customer wrote.
+#
+# Uses sqlite3 .backup, which is safe while the app is running. Never plain cp.
+set -euo pipefail
+
+VOLUME="${FG_DATA_VOLUME:-familyguard_data}"
+DEST="${FG_BACKUP_DIR:-/var/backups/familyguard}"
+KEEP_DAYS="${FG_BACKUP_DAYS:-7}"
+
+src_dir="$(docker volume inspect "$VOLUME" --format '{{.Mountpoint}}')"
+src="$src_dir/tenants.db"
+if [ ! -f "$src" ]; then
+  echo "backup: $src not found yet, nothing to do" >&2
+  exit 0
+fi
+
+umask 077
+mkdir -p "$DEST"
+stamp="$(date -u +%Y%m%d-%H%M%S)"
+tmp="$DEST/tenants-$stamp.db"
+
+sqlite3 "$src" ".backup '$tmp'"
+if [ "$(sqlite3 "$tmp" 'PRAGMA integrity_check;')" != "ok" ]; then
+  echo "backup: integrity check failed, removing $tmp" >&2
+  rm -f "$tmp"
+  exit 1
+fi
+gzip -f "$tmp"
+
+# Keep the last KEEP_DAYS days.
+find "$DEST" -maxdepth 1 -name 'tenants-*.db.gz' -mtime +"$((KEEP_DAYS - 1))" -delete
+echo "backup: wrote $tmp.gz"
